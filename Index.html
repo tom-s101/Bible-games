@@ -1,0 +1,3236 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Bible Games</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,900;1,700&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════
+   THEME VARIABLES — LIGHT & DARK
+═══════════════════════════════════════════ */
+:root {
+  --bg: #fdf8ef;
+  --bg2: #f7f0e0;
+  --surface: #ffffff;
+  --surface2: #fdf6e3;
+  --border: rgba(180,130,60,0.25);
+  --border-strong: rgba(180,130,60,0.5);
+  --ink: #1a1208;
+  --ink2: #5a4a30;
+  --ink3: #8a7a60;
+  --gold: #c9933a;
+  --gold-light: #f0c96a;
+  --gold-dim: rgba(201,147,58,0.15);
+  --rust: #b84c2e;
+  --rust-dim: rgba(184,76,46,0.12);
+  --sage: #3d6b4f;
+  --sage-dim: rgba(61,107,79,0.12);
+  --dusk: #4a3570;
+  --dusk-dim: rgba(74,53,112,0.12);
+  --crimson: #9b2335;
+  --teal: #1f6b6b;
+  --shadow-sm: 0 2px 8px rgba(26,18,8,0.08);
+  --shadow-md: 0 6px 24px rgba(26,18,8,0.12);
+  --shadow-lg: 0 16px 48px rgba(26,18,8,0.16);
+  --card-shadow: 0 8px 32px rgba(26,18,8,0.12), 0 0 0 1px rgba(180,130,60,0.15);
+  --radius: 20px;
+  --radius-sm: 12px;
+  --radius-xs: 8px;
+  --transition: 0.22s cubic-bezier(0.4,0,0.2,1);
+}
+
+[data-theme="dark"] {
+  --bg: #0f0c07;
+  --bg2: #1a1510;
+  --surface: #1e1a12;
+  --surface2: #252018;
+  --border: rgba(201,147,58,0.2);
+  --border-strong: rgba(201,147,58,0.4);
+  --ink: #f0e8d8;
+  --ink2: #c0aa88;
+  --ink3: #806a50;
+  --gold: #e0a840;
+  --gold-light: #f5c860;
+  --gold-dim: rgba(224,168,64,0.12);
+  --rust: #d45e3a;
+  --rust-dim: rgba(212,94,58,0.15);
+  --sage: #5a9970;
+  --sage-dim: rgba(90,153,112,0.15);
+  --dusk: #8a72cc;
+  --dusk-dim: rgba(138,114,204,0.15);
+  --shadow-sm: 0 2px 8px rgba(0,0,0,0.3);
+  --shadow-md: 0 6px 24px rgba(0,0,0,0.4);
+  --shadow-lg: 0 16px 48px rgba(0,0,0,0.5);
+  --card-shadow: 0 8px 32px rgba(0,0,0,0.4), 0 0 0 1px rgba(201,147,58,0.2);
+}
+
+/* ═══════════════════════════════════════════
+   BASE RESET
+═══════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{
+  font-family:'DM Sans',sans-serif;
+  background:var(--bg);
+  color:var(--ink);
+  min-height:100vh;
+  overflow-x:hidden;
+  transition:background var(--transition),color var(--transition);
+}
+
+/* PAPER TEXTURE */
+body::after{
+  content:'';position:fixed;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:9999;opacity:0.5;
+}
+
+/* ═══════════════════════════════════════════
+   SCREENS
+═══════════════════════════════════════════ */
+.screen{display:none;min-height:100vh;flex-direction:column;padding:20px;max-width:480px;margin:0 auto}
+.screen.active{display:flex}
+.screen-full{max-width:100%!important;padding:0!important}
+
+/* ═══════════════════════════════════════════
+   APP HEADER
+═══════════════════════════════════════════ */
+.app-header{
+  text-align:center;padding:28px 20px 16px;
+  border-bottom:1px solid var(--border);margin-bottom:24px;
+}
+.app-logo-row{
+  display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:6px;
+}
+.app-logo-icon{
+  width:52px;height:52px;filter:drop-shadow(0 2px 8px rgba(201,147,58,0.4));
+}
+.app-title{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(30px,7vw,44px);font-weight:900;
+  color:var(--ink);line-height:1;letter-spacing:-1px;
+}
+.app-title span{color:var(--gold)}
+.app-tagline{
+  font-size:11px;color:var(--gold);font-weight:600;
+  letter-spacing:3.5px;text-transform:uppercase;margin-top:5px;
+}
+
+/* ═══════════════════════════════════════════
+   THEME TOGGLE
+═══════════════════════════════════════════ */
+.theme-toggle{
+  position:fixed;top:16px;right:16px;z-index:100;
+  width:40px;height:40px;border-radius:50%;
+  background:var(--surface);border:1.5px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;font-size:18px;box-shadow:var(--shadow-sm);
+  transition:all var(--transition);
+}
+.theme-toggle:hover{transform:scale(1.1);border-color:var(--gold)}
+
+/* ═══════════════════════════════════════════
+   GAME GRID — HOME SCREEN
+═══════════════════════════════════════════ */
+.game-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;
+}
+.game-tile{
+  background:var(--surface);
+  border:1.5px solid var(--border);border-radius:18px;
+  padding:18px 12px 16px;text-align:center;cursor:pointer;
+  transition:all 0.25s cubic-bezier(0.34,1.56,0.64,1);
+  box-shadow:var(--shadow-sm);position:relative;overflow:hidden;
+}
+.game-tile::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,transparent 50%,rgba(201,147,58,0.05));
+  border-radius:16px;
+}
+.game-tile:active{transform:scale(0.95)}
+.game-tile.selected{
+  border-color:var(--gold);background:linear-gradient(135deg,var(--gold-dim),var(--surface));
+  box-shadow:0 4px 20px rgba(201,147,58,0.2),var(--shadow-sm);
+}
+.game-tile-icon{
+  width:48px;height:48px;margin:0 auto 10px;display:block;
+  filter:drop-shadow(0 2px 4px rgba(0,0,0,0.1));
+}
+.game-tile-name{
+  font-family:'Playfair Display',serif;
+  font-size:13px;font-weight:700;color:var(--ink);line-height:1.2;
+}
+.game-tile-desc{font-size:10px;color:var(--ink3);margin-top:3px;line-height:1.3}
+
+/* ═══════════════════════════════════════════
+   DIFFICULTY SELECTOR
+═══════════════════════════════════════════ */
+.diff-row{display:flex;gap:8px;width:100%}
+.diff-btn{
+  flex:1;padding:11px 6px;border:1.5px solid var(--border);
+  border-radius:11px;background:var(--surface);
+  font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;
+  cursor:pointer;transition:all var(--transition);color:var(--ink2);
+}
+.diff-btn.sel-easy{background:var(--sage-dim);border-color:var(--sage);color:var(--sage)}
+.diff-btn.sel-medium{background:var(--gold-dim);border-color:var(--gold);color:var(--gold)}
+.diff-btn.sel-hard{background:var(--rust-dim);border-color:var(--rust);color:var(--rust)}
+
+/* ═══════════════════════════════════════════
+   INPUTS + BUTTONS
+═══════════════════════════════════════════ */
+.input{
+  width:100%;padding:14px 18px;
+  border:1.5px solid var(--border);border-radius:var(--radius-sm);
+  font-family:'DM Sans',sans-serif;font-size:16px;
+  background:var(--surface);color:var(--ink);outline:none;
+  transition:border-color var(--transition);-webkit-appearance:none;
+}
+.input:focus{border-color:var(--gold)}
+.input::placeholder{color:var(--ink3)}
+
+.btn{
+  width:100%;padding:15px;border:none;border-radius:var(--radius-sm);
+  font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600;
+  cursor:pointer;transition:all var(--transition);letter-spacing:0.2px;
+}
+.btn-gold{
+  background:linear-gradient(135deg,var(--gold),#a07020);color:#fff;
+  box-shadow:0 4px 16px rgba(201,147,58,0.3),0 1px 0 rgba(255,255,255,0.15) inset;
+}
+.btn-gold:active{transform:translateY(1px);box-shadow:0 2px 8px rgba(201,147,58,0.25)}
+.btn-outline{background:var(--surface);color:var(--ink);border:1.5px solid var(--border)}
+.btn-ghost{background:transparent;color:var(--gold);border:1.5px solid var(--border)}
+.btn-danger{background:linear-gradient(135deg,var(--rust),#8b3520);color:#fff;box-shadow:0 4px 14px rgba(184,76,46,0.3)}
+.btn-success{background:linear-gradient(135deg,var(--sage),#2a5038);color:#fff;box-shadow:0 4px 14px rgba(61,107,79,0.3)}
+.btn-dusk{background:linear-gradient(135deg,var(--dusk),#2a1a50);color:#fff;box-shadow:0 4px 14px rgba(74,53,112,0.3)}
+.btn-sm{padding:9px 14px;font-size:13px;border-radius:9px;width:auto}
+
+/* ═══════════════════════════════════════════
+   CARD FLIP COMPONENT — inline, no scroll
+═══════════════════════════════════════════ */
+.flip-card{
+  width:100%;perspective:1200px;margin:10px 0;cursor:pointer;
+}
+.flip-card-inner{
+  position:relative;width:100%;
+  transform-style:preserve-3d;
+  transition:transform 0.65s cubic-bezier(0.4,0,0.2,1);
+}
+.flip-card.flipped .flip-card-inner{transform:rotateY(180deg);}
+.flip-card-back,.flip-card-front{
+  border-radius:22px;overflow:hidden;box-shadow:var(--card-shadow);
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;
+}
+.flip-card-front{
+  position:absolute;top:0;left:0;width:100%;height:100%;
+  transform:rotateY(180deg);
+}
+.flip-tap-hint{
+  text-align:center;font-size:11px;color:var(--ink3);
+  margin-top:5px;letter-spacing:1px;
+  animation:hint-pulse 2s ease-in-out infinite;
+}
+@keyframes hint-pulse{0%,100%{opacity:0.4}50%{opacity:0.9}}
+
+/* Static card (no flip needed) */
+.game-card{
+  background:var(--surface);border:1.5px solid var(--border);
+  border-radius:22px;padding:24px;box-shadow:var(--card-shadow);
+}
+
+/* ═══════════════════════════════════════════
+   TABOO CARD STYLES
+═══════════════════════════════════════════ */
+.taboo-card-back{
+  background:linear-gradient(145deg,#8b2020,#c13030);
+  padding:0;border-radius:22px;
+  display:flex;align-items:center;justify-content:center;
+  min-height:280px;
+}
+.taboo-card-front{
+  background:var(--surface);border-radius:22px;overflow:hidden;min-height:280px;
+}
+.taboo-main{
+  background:linear-gradient(135deg,#8b2020,#c13030);
+  padding:24px;text-align:center;
+}
+.taboo-main-word{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(28px,7vw,42px);font-weight:900;
+  color:#fff;line-height:1;
+}
+.taboo-forbidden{padding:16px}
+.taboo-word-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 14px;margin-bottom:8px;
+  background:var(--rust-dim);border:1.5px solid rgba(184,76,46,0.2);
+  border-radius:9px;color:var(--rust);font-weight:600;font-size:15px;
+}
+
+/* ═══════════════════════════════════════════
+   APPLES CARD STYLES
+═══════════════════════════════════════════ */
+.apple-green-back{
+  background:linear-gradient(145deg,#1a5c2e,#2d8048);
+  min-height:140px;border-radius:22px;
+  display:flex;align-items:center;justify-content:center;
+}
+.apple-green-front{
+  background:linear-gradient(135deg,#1a5c2e,#2d8048);
+  border-radius:22px;padding:28px;text-align:center;min-height:140px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+}
+.apple-red-card{
+  background:linear-gradient(135deg,#7a1a1a,#b83030);
+  border-radius:16px;padding:16px 20px;margin-bottom:10px;
+  cursor:pointer;transition:all 0.2s;box-shadow:var(--shadow-sm);
+  border:2px solid transparent;
+}
+.apple-red-card.selected{border-color:var(--gold-light);box-shadow:0 0 0 3px rgba(240,201,106,0.3)}
+.apple-red-card:active{transform:scale(0.97)}
+.apple-red-back{
+  background:linear-gradient(145deg,#7a1a1a,#b83030);
+  min-height:80px;border-radius:16px;
+  display:flex;align-items:center;justify-content:center;
+}
+
+/* ═══════════════════════════════════════════
+   DRAWING ENGINE STYLES
+═══════════════════════════════════════════ */
+.draw-container{
+  display:flex;flex-direction:column;height:100%;
+  background:var(--bg);
+}
+.draw-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 16px;background:var(--surface);
+  border-bottom:1px solid var(--border);flex-shrink:0;
+}
+.draw-word-display{
+  flex:1;text-align:center;
+  font-family:'Playfair Display',serif;
+  font-size:18px;font-weight:700;color:var(--ink);
+}
+.canvas-wrapper{
+  flex:1;position:relative;background:#fff;overflow:hidden;
+  border-top:1px solid var(--border);border-bottom:1px solid var(--border);
+}
+.draw-canvas{
+  position:absolute;top:0;left:0;width:100%;height:100%;
+  touch-action:none;cursor:crosshair;
+}
+.draw-toolbar{
+  background:var(--surface);padding:10px 12px;
+  border-top:1px solid var(--border);flex-shrink:0;
+}
+.brush-row{
+  display:flex;gap:8px;align-items:center;margin-bottom:10px;overflow-x:auto;
+  scrollbar-width:none;padding-bottom:2px;
+}
+.brush-row::-webkit-scrollbar{display:none}
+.brush-btn{
+  width:40px;height:40px;border-radius:10px;border:1.5px solid var(--border);
+  background:var(--surface2);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:all var(--transition);flex-shrink:0;font-size:18px;
+}
+.brush-btn.active{border-color:var(--gold);background:var(--gold-dim)}
+.brush-btn:active{transform:scale(0.92)}
+.color-row{
+  display:flex;gap:7px;align-items:center;flex-wrap:wrap;
+}
+.color-dot{
+  width:28px;height:28px;border-radius:50%;cursor:pointer;
+  border:2.5px solid transparent;transition:all 0.2s;flex-shrink:0;
+}
+.color-dot.active{border-color:var(--ink);transform:scale(1.2)}
+.color-dot:active{transform:scale(0.9)}
+.size-slider{
+  -webkit-appearance:none;width:80px;height:4px;
+  border-radius:2px;background:var(--border);outline:none;cursor:pointer;
+}
+.size-slider::-webkit-slider-thumb{
+  -webkit-appearance:none;width:16px;height:16px;
+  border-radius:50%;background:var(--gold);cursor:pointer;
+}
+.tool-btn{
+  padding:8px 12px;border:1.5px solid var(--border);border-radius:9px;
+  background:var(--surface);font-size:13px;font-weight:600;cursor:pointer;
+  color:var(--ink2);transition:all var(--transition);
+}
+.tool-btn:active{transform:scale(0.95)}
+.tool-btn.active{background:var(--rust-dim);border-color:var(--rust);color:var(--rust)}
+
+/* ═══════════════════════════════════════════
+   ROOM + LOBBY
+═══════════════════════════════════════════ */
+.room-code-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--ink);color:var(--gold-light);
+  padding:10px 20px;border-radius:999px;
+  font-family:'Playfair Display',serif;
+  font-size:22px;font-weight:700;letter-spacing:5px;
+}
+.player-chip{
+  display:inline-flex;align-items:center;gap:6px;
+  background:var(--sage-dim);border:1px solid rgba(61,107,79,0.25);
+  color:var(--sage);padding:5px 12px;border-radius:999px;
+  font-size:12px;font-weight:600;margin:3px;
+}
+[data-theme="dark"] .player-chip{
+  background:rgba(90,153,112,0.15);border-color:rgba(90,153,112,0.25);color:#7acc96;
+}
+
+/* ═══════════════════════════════════════════
+   SCORE + TIMER
+═══════════════════════════════════════════ */
+.timer-circle{
+  width:72px;height:72px;border-radius:50%;
+  border:3.5px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Playfair Display',serif;font-size:26px;font-weight:700;
+  color:var(--ink);margin:0 auto 12px;
+  transition:border-color 0.3s,color 0.3s;
+}
+.timer-circle.urgent{border-color:var(--rust);color:var(--rust);animation:pulse-timer 0.6s infinite}
+@keyframes pulse-timer{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.score-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:10px 16px;background:var(--surface);border-radius:var(--radius-xs);
+  border:1px solid var(--border);margin-bottom:6px;
+}
+.score-pts{
+  font-family:'Playfair Display',serif;font-size:20px;
+  font-weight:700;color:var(--gold);
+}
+
+/* ═══════════════════════════════════════════
+   MODALS + OVERLAYS
+═══════════════════════════════════════════ */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,0.6);
+  z-index:500;display:none;align-items:center;justify-content:center;
+  padding:20px;backdrop-filter:blur(6px);
+}
+.modal-overlay.open{display:flex}
+.modal{
+  background:var(--surface);border-radius:24px;padding:28px;
+  width:100%;max-width:480px;border:1.5px solid var(--border);
+  box-shadow:var(--shadow-lg);max-height:90vh;overflow-y:auto;
+}
+.modal h2{font-family:'Playfair Display',serif;font-size:22px;margin-bottom:10px}
+
+/* ═══════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════ */
+.toast{
+  position:fixed;top:20px;left:50%;
+  transform:translateX(-50%) translateY(-110px);
+  background:var(--ink);color:var(--bg);
+  padding:11px 22px;border-radius:12px;
+  font-weight:600;z-index:9999;
+  transition:transform 0.38s cubic-bezier(0.34,1.56,0.64,1);
+  white-space:nowrap;font-size:14px;max-width:88vw;text-align:center;
+  box-shadow:var(--shadow-md);
+}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.gold{background:linear-gradient(135deg,var(--gold),#a07020);color:#fff}
+.toast.green{background:linear-gradient(135deg,var(--sage),#2a5038);color:#fff}
+.toast.red{background:linear-gradient(135deg,var(--rust),#8b3520);color:#fff}
+.toast.purple{background:linear-gradient(135deg,var(--dusk),#2a1a50);color:#fff}
+
+/* ═══════════════════════════════════════════
+   LABELS + ORNAMENTS
+═══════════════════════════════════════════ */
+.label{
+  font-size:10.5px;font-weight:700;letter-spacing:2.5px;
+  text-transform:uppercase;color:var(--gold);
+  margin-bottom:8px;display:block;
+}
+.ornament{
+  display:flex;align-items:center;gap:10px;
+  color:var(--gold);margin:16px 0;font-size:13px;
+}
+.ornament::before,.ornament::after{
+  content:'';flex:1;height:1px;background:var(--border);
+}
+.hint{font-size:12px;color:var(--ink3);font-style:italic;text-align:center;margin-top:6px}
+
+/* ═══════════════════════════════════════════
+   AI LOADING
+═══════════════════════════════════════════ */
+.ai-loading{
+  display:flex;flex-direction:column;align-items:center;
+  justify-content:center;padding:40px;gap:16px;
+}
+.ai-spinner{
+  width:48px;height:48px;border:3px solid var(--border);
+  border-top-color:var(--gold);border-radius:50%;
+  animation:spin 0.8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ai-loading-text{
+  font-family:'Playfair Display',serif;font-size:16px;
+  font-weight:700;color:var(--gold);text-align:center;
+}
+
+/* ═══════════════════════════════════════════
+   CONNECTION STATUS
+═══════════════════════════════════════════ */
+.conn-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:5px 14px;border-radius:999px;font-size:12px;font-weight:600;
+  background:var(--surface2);border:1px solid var(--border);color:var(--ink3);
+}
+.conn-badge.online{
+  background:var(--sage-dim);border-color:rgba(61,107,79,0.3);color:var(--sage);
+}
+.conn-dot{
+  width:7px;height:7px;border-radius:50%;background:currentColor;
+  animation:blink 1.5s infinite;
+}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+
+/* ═══════════════════════════════════════════
+   TELESTRATION SPECIFIC
+═══════════════════════════════════════════ */
+.tele-phase-bar{
+  display:flex;align-items:center;justify-content:center;
+  gap:4px;padding:8px 16px;
+  background:var(--surface2);border-bottom:1px solid var(--border);
+}
+.tele-phase-dot{
+  width:8px;height:8px;border-radius:50%;
+  background:var(--border);transition:background 0.3s;
+}
+.tele-phase-dot.active{background:var(--gold)}
+.tele-phase-dot.done{background:var(--sage)}
+.tele-book{
+  background:var(--surface);border:1.5px solid var(--border);
+  border-radius:16px;padding:16px;margin-bottom:10px;
+  cursor:pointer;transition:all 0.2s;
+}
+.tele-book:active{transform:scale(0.98)}
+
+/* ═══════════════════════════════════════════
+   FAKE ARTIST SPECIFIC
+═══════════════════════════════════════════ */
+.fake-vote-card{
+  background:var(--surface);border:2px solid var(--border);
+  border-radius:14px;padding:16px;margin-bottom:10px;
+  cursor:pointer;transition:all 0.2s;display:flex;
+  align-items:center;justify-content:space-between;
+}
+.fake-vote-card.voted{border-color:var(--rust);background:var(--rust-dim)}
+.fake-vote-card:active{transform:scale(0.98)}
+
+/* ═══════════════════════════════════════════
+   RESPONSIVE UTILS
+═══════════════════════════════════════════ */
+.flex{display:flex;align-items:center}
+.flex-between{display:flex;justify-content:space-between;align-items:center}
+.flex-col{display:flex;flex-direction:column;gap:10px}
+.flex-wrap{display:flex;flex-wrap:wrap;gap:6px}
+.gap{height:10px;flex-shrink:0}
+.gap-lg{height:20px;flex-shrink:0}
+.mt-auto{margin-top:auto}
+.text-center{text-align:center}
+.section{margin-bottom:18px}
+.scroll{overflow-y:auto;flex:1}
+.back-btn{
+  display:inline-flex;align-items:center;gap:5px;
+  background:none;border:none;color:var(--gold);
+  font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;
+  cursor:pointer;padding:2px 0;margin-bottom:14px;
+}
+.code-box{
+  background:var(--bg2);color:var(--ink2);
+  font-family:monospace;font-size:12px;
+  border-radius:10px;padding:14px;overflow-x:auto;
+  white-space:pre;margin:10px 0;line-height:1.6;
+  border:1px solid var(--border);
+}
+@media(max-width:380px){
+  .game-grid{grid-template-columns:1fr}
+}
+</style>
+
+</head>
+<body>
+<!-- ═══════════════════════════════════════════
+     SVG ICON DEFINITIONS (inline, reusable)
+═══════════════════════════════════════════ -->
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+
+    <!-- APP LOGO: open Bible with cross -->
+    <symbol id="icon-app" viewBox="0 0 100 100">
+      <rect x="5" y="20" width="42" height="60" rx="4" fill="#c9933a" opacity="0.85"/>
+      <rect x="53" y="20" width="42" height="60" rx="4" fill="#c9933a"/>
+      <rect x="46" y="18" width="8" height="64" rx="2" fill="#8b6820"/>
+      <rect x="25" y="35" width="16" height="3" rx="1.5" fill="#fff" opacity="0.6"/>
+      <rect x="25" y="42" width="16" height="3" rx="1.5" fill="#fff" opacity="0.6"/>
+      <rect x="25" y="49" width="12" height="3" rx="1.5" fill="#fff" opacity="0.6"/>
+      <rect x="59" y="35" width="16" height="3" rx="1.5" fill="#fff" opacity="0.6"/>
+      <rect x="59" y="42" width="16" height="3" rx="1.5" fill="#fff" opacity="0.6"/>
+      <rect x="59" y="49" width="12" height="3" rx="1.5" fill="#fff" opacity="0.6"/>
+      <rect x="68" y="28" width="4" height="20" rx="2" fill="#fff"/>
+      <rect x="62" y="34" width="16" height="4" rx="2" fill="#fff"/>
+    </symbol>
+
+    <!-- TABOO: forbidden symbol with scroll -->
+    <symbol id="icon-taboo" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="38" fill="#c13030" opacity="0.15"/>
+      <circle cx="50" cy="50" r="38" stroke="#c13030" stroke-width="5" fill="none"/>
+      <line x1="22" y1="22" x2="78" y2="78" stroke="#c13030" stroke-width="5" stroke-linecap="round"/>
+      <rect x="30" y="38" width="40" height="24" rx="5" fill="#c9933a"/>
+      <rect x="35" y="44" width="30" height="3" rx="1.5" fill="#fff" opacity="0.8"/>
+      <rect x="35" y="51" width="22" height="3" rx="1.5" fill="#fff" opacity="0.8"/>
+    </symbol>
+
+    <!-- APPLES TO APPLES: apple + scales -->
+    <symbol id="icon-apples" viewBox="0 0 100 100">
+      <ellipse cx="50" cy="58" rx="28" ry="26" fill="#2d8048"/>
+      <ellipse cx="50" cy="57" rx="27" ry="25" fill="#3aaa5e"/>
+      <path d="M50 32 C50 32 44 20 36 24" stroke="#2d8048" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <ellipse cx="37" cy="24" rx="5" ry="6" fill="#2d8048" opacity="0.7"/>
+      <path d="M50 32 C53 25 62 22 64 28" stroke="#3aaa5e" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <rect x="47" y="30" width="6" height="10" rx="3" fill="#8b5a20"/>
+      <ellipse cx="42" cy="55" rx="8" ry="12" fill="#fff" opacity="0.12"/>
+      <rect x="30" y="73" width="40" height="8" rx="4" fill="#c9933a"/>
+      <rect x="35" y="77" width="30" height="2" rx="1" fill="#fff" opacity="0.5"/>
+    </symbol>
+
+    <!-- TRIVIA: question mark + Bible -->
+    <symbol id="icon-trivia" viewBox="0 0 100 100">
+      <rect x="18" y="25" width="64" height="55" rx="8" fill="#4a3570"/>
+      <rect x="22" y="29" width="56" height="47" rx="6" fill="#5c4690"/>
+      <rect x="27" y="34" width="25" height="3" rx="1.5" fill="#fff" opacity="0.5"/>
+      <rect x="27" y="40" width="18" height="3" rx="1.5" fill="#fff" opacity="0.5"/>
+      <text x="50" y="68" text-anchor="middle" font-size="28" font-weight="900" fill="#f0c96a" font-family="serif">?</text>
+      <path d="M30 25 C30 15 40 10 50 12" stroke="#c9933a" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <circle cx="50" cy="12" r="4" fill="#c9933a"/>
+    </symbol>
+
+    <!-- GESTURES: hands in motion -->
+    <symbol id="icon-gestures" viewBox="0 0 100 100">
+      <ellipse cx="50" cy="72" rx="30" ry="8" fill="#c9933a" opacity="0.2"/>
+      <rect x="38" y="40" width="12" height="28" rx="6" fill="#f0c96a"/>
+      <rect x="26" y="45" width="10" height="24" rx="5" fill="#f0c96a"/>
+      <rect x="50" y="42" width="10" height="26" rx="5" fill="#f0c96a"/>
+      <rect x="60" y="48" width="9" height="20" rx="4.5" fill="#f0c96a"/>
+      <rect x="25" y="60" width="50" height="15" rx="7" fill="#e8b84a"/>
+      <!-- dove shape -->
+      <path d="M40 30 C40 20 55 15 62 22 L70 18 C65 28 60 25 55 28 L50 36 Z" fill="#fff" opacity="0.9"/>
+      <circle cx="64" cy="20" r="2" fill="#333"/>
+    </symbol>
+
+    <!-- TELESTRATIONS: pencil + paper chain -->
+    <symbol id="icon-telestrations" viewBox="0 0 100 100">
+      <rect x="15" y="25" width="35" height="45" rx="5" fill="#1f6b6b" opacity="0.3" transform="rotate(-8 32 47)"/>
+      <rect x="50" y="25" width="35" height="45" rx="5" fill="#4a3570" opacity="0.3" transform="rotate(5 67 47)"/>
+      <rect x="32" y="22" width="36" height="48" rx="6" fill="#fff" stroke="#1f6b6b" stroke-width="2"/>
+      <!-- pencil squiggle line drawing -->
+      <path d="M38 38 Q44 34 50 38 Q56 42 62 38" stroke="#c9933a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <path d="M38 46 Q44 42 50 46 Q56 50 62 46" stroke="#4a3570" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <!-- pencil icon -->
+      <rect x="60" y="10" width="8" height="28" rx="2" fill="#f0c96a" transform="rotate(45 64 24)"/>
+      <polygon points="55,45 68,32 72,38" fill="#c9933a" transform="rotate(45 64 24) translate(-3,0)"/>
+    </symbol>
+
+    <!-- FAKE ARTIST: painter palette + X -->
+    <symbol id="icon-fakeartist" viewBox="0 0 100 100">
+      <ellipse cx="50" cy="54" rx="34" ry="30" fill="#9b2335" opacity="0.15"/>
+      <ellipse cx="50" cy="54" rx="34" ry="30" stroke="#9b2335" stroke-width="2" fill="none"/>
+      <!-- palette shape -->
+      <ellipse cx="48" cy="52" rx="26" ry="22" fill="#c9933a" opacity="0.25"/>
+      <circle cx="38" cy="44" r="5" fill="#c13030"/>
+      <circle cx="52" cy="38" r="5" fill="#2d8048"/>
+      <circle cx="64" cy="46" r="5" fill="#4a3570"/>
+      <circle cx="62" cy="60" r="5" fill="#1f6b6b"/>
+      <circle cx="38" cy="62" r="5" fill="#8b5a20"/>
+      <!-- thumb hole -->
+      <ellipse cx="46" cy="64" rx="7" ry="5" fill="var(--bg)" opacity="0.8"/>
+      <!-- X overlay (fake) -->
+      <line x1="70" y1="15" x2="88" y2="33" stroke="#9b2335" stroke-width="5" stroke-linecap="round"/>
+      <line x1="88" y1="15" x2="70" y2="33" stroke="#9b2335" stroke-width="5" stroke-linecap="round"/>
+    </symbol>
+
+    <!-- PICTIONARY: easel + canvas -->
+    <symbol id="icon-pictionary" viewBox="0 0 100 100">
+      <!-- easel legs -->
+      <line x1="50" y1="70" x2="30" y2="92" stroke="#8b6820" stroke-width="4" stroke-linecap="round"/>
+      <line x1="50" y1="70" x2="70" y2="92" stroke="#8b6820" stroke-width="4" stroke-linecap="round"/>
+      <line x1="50" y1="70" x2="50" y2="92" stroke="#8b6820" stroke-width="3" stroke-linecap="round"/>
+      <!-- canvas -->
+      <rect x="20" y="14" width="60" height="56" rx="4" fill="#fff" stroke="#8b6820" stroke-width="3"/>
+      <!-- drawing on canvas -->
+      <path d="M30 52 Q40 32 50 44 Q60 56 70 36" stroke="#c9933a" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <circle cx="42" cy="30" r="5" fill="#4a3570" opacity="0.6"/>
+      <!-- brush -->
+      <rect x="78" y="10" width="6" height="35" rx="3" fill="#8b6820" transform="rotate(25 81 27)"/>
+      <ellipse cx="72" cy="40" rx="5" ry="3" fill="#c13030" transform="rotate(25 72 40)"/>
+    </symbol>
+
+    <!-- ═══ CARD BACK PATTERNS ═══ -->
+
+    <!-- TABOO card back pattern -->
+    <symbol id="card-back-taboo" viewBox="0 0 200 300">
+      <rect width="200" height="300" fill="#8b2020"/>
+      <rect x="10" y="10" width="180" height="280" rx="10" fill="none" stroke="#c13030" stroke-width="2" opacity="0.4"/>
+      <rect x="20" y="20" width="160" height="260" rx="8" fill="none" stroke="#d44040" stroke-width="1" opacity="0.3"/>
+      <!-- cross pattern -->
+      <g opacity="0.12" fill="#fff">
+        <rect x="90" y="40" width="20" height="60" rx="3"/>
+        <rect x="70" y="55" width="60" height="20" rx="3"/>
+        <rect x="90" y="130" width="20" height="60" rx="3"/>
+        <rect x="70" y="145" width="60" height="20" rx="3"/>
+        <rect x="90" y="220" width="20" height="60" rx="3"/>
+        <rect x="70" y="235" width="60" height="20" rx="3"/>
+      </g>
+      <!-- center emblem -->
+      <circle cx="100" cy="150" r="40" fill="none" stroke="#f0c96a" stroke-width="2" opacity="0.5"/>
+      <use href="#icon-taboo" x="70" y="120" width="60" height="60" opacity="0.6"/>
+      <text x="100" y="270" text-anchor="middle" fill="#f0c96a" font-size="9" font-family="serif" opacity="0.7" letter-spacing="2">BIBLE GAMES</text>
+    </symbol>
+
+    <!-- TRIVIA card back -->
+    <symbol id="card-back-trivia" viewBox="0 0 200 300">
+      <rect width="200" height="300" fill="#2d2050"/>
+      <rect x="10" y="10" width="180" height="280" rx="10" fill="none" stroke="#5c4690" stroke-width="2" opacity="0.5"/>
+      <!-- star pattern -->
+      <g opacity="0.1" fill="#f0c96a">
+        <polygon points="30,40 33,50 44,50 35,57 38,67 30,61 22,67 25,57 16,50 27,50"/>
+        <polygon points="170,40 173,50 184,50 175,57 178,67 170,61 162,67 165,57 156,50 167,50"/>
+        <polygon points="30,250 33,260 44,260 35,267 38,277 30,271 22,277 25,267 16,260 27,260"/>
+        <polygon points="170,250 173,260 184,260 175,267 178,277 170,271 162,277 165,267 156,260 167,260"/>
+      </g>
+      <circle cx="100" cy="150" r="45" fill="none" stroke="#8a72cc" stroke-width="2" opacity="0.4"/>
+      <use href="#icon-trivia" x="70" y="120" width="60" height="60" opacity="0.7"/>
+      <text x="100" y="270" text-anchor="middle" fill="#8a72cc" font-size="9" font-family="serif" opacity="0.7" letter-spacing="2">BIBLE GAMES</text>
+    </symbol>
+
+    <!-- APPLES green card back -->
+    <symbol id="card-back-apples-green" viewBox="0 0 200 140">
+      <rect width="200" height="140" fill="#1a5c2e"/>
+      <rect x="8" y="8" width="184" height="124" rx="8" fill="none" stroke="#3aaa5e" stroke-width="1.5" opacity="0.4"/>
+      <circle cx="100" cy="70" r="30" fill="none" stroke="#3aaa5e" stroke-width="1.5" opacity="0.3"/>
+      <use href="#icon-apples" x="70" y="40" width="60" height="60" opacity="0.6"/>
+      <text x="100" y="128" text-anchor="middle" fill="#7acc96" font-size="9" font-family="serif" opacity="0.7" letter-spacing="2">JUDGE'S CARD</text>
+    </symbol>
+
+    <!-- APPLES red card back -->
+    <symbol id="card-back-apples-red" viewBox="0 0 200 100">
+      <rect width="200" height="100" fill="#7a1a1a"/>
+      <rect x="8" y="8" width="184" height="84" rx="6" fill="none" stroke="#c13030" stroke-width="1.5" opacity="0.4"/>
+      <circle cx="100" cy="50" r="22" fill="none" stroke="#c13030" stroke-width="1.5" opacity="0.3"/>
+      <text x="100" y="45" text-anchor="middle" fill="#f0c96a" font-size="24" font-family="serif" opacity="0.8">🍎</text>
+      <text x="100" y="85" text-anchor="middle" fill="#f0c96a" font-size="9" font-family="serif" opacity="0.7" letter-spacing="2">YOUR CARD</text>
+    </symbol>
+
+  </defs>
+</svg>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- THEME TOGGLE -->
+<button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark/light mode" id="theme-btn">🌙</button>
+
+<!-- ═══════════════════════════════════════════
+     SUPABASE SETUP MODAL
+═══════════════════════════════════════════ -->
+<div class="modal-overlay" id="sbModal">
+  <div class="modal">
+    <h2>🔗 Connect Supabase</h2>
+    <p style="font-size:13px;color:var(--ink3);margin-bottom:18px">For live multiplayer sync. <strong>Skip to play offline.</strong></p>
+    <div class="section">
+      <span class="label">Supabase Project URL</span>
+      <input class="input" id="sb-url" placeholder="https://xxxxx.supabase.co" autocomplete="off">
+    </div>
+    <div class="section">
+      <span class="label">Anon / Public Key</span>
+      <input class="input" id="sb-key" placeholder="eyJhbGciOi..." autocomplete="off">
+    </div>
+    <div class="section">
+      <span class="label">Anthropic API Key (for AI generation)</span>
+      <input class="input" id="api-key" placeholder="sk-ant-api03-..." type="password" autocomplete="off">
+      <div class="hint">Powers AI-generated questions & prompts</div>
+    </div>
+    <details style="margin-bottom:16px">
+      <summary style="cursor:pointer;font-size:12px;color:var(--gold);font-weight:600;padding:6px 0">📋 Supabase SQL Setup (run once)</summary>
+      <div class="code-box">CREATE TABLE IF NOT EXISTS bible_rooms (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  code TEXT UNIQUE NOT NULL,
+  host TEXT NOT NULL,
+  game TEXT NOT NULL,
+  difficulty TEXT DEFAULT 'easy',
+  state JSONB DEFAULT '{}',
+  players JSONB DEFAULT '{}',
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+ALTER TABLE bible_rooms ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "open" ON bible_rooms
+  FOR ALL USING (true) WITH CHECK (true);
+ALTER PUBLICATION supabase_realtime ADD TABLE bible_rooms;</div>
+    </details>
+    <div class="flex-col">
+      <button class="btn btn-gold" onclick="connectSupabase()">Connect & Save</button>
+      <button class="btn btn-ghost" onclick="closeSbModal()">Skip — Offline Mode</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SCREEN: HOME
+═══════════════════════════════════════════ -->
+<div class="screen active" id="screen-home">
+  <div class="app-header">
+    <div class="app-logo-row">
+      <svg class="app-logo-icon" viewBox="0 0 100 100"><use href="#icon-app"/></svg>
+      <div class="app-title">Bible <span>Games</span></div>
+    </div>
+    <div class="app-tagline">Play the Word Together</div>
+  </div>
+
+  <div class="scroll">
+    <div class="section text-center">
+      <span class="conn-badge" id="conn-status">⚫ Offline</span>
+      <button onclick="openSbModal()" style="display:block;margin:6px auto 0;background:none;border:none;color:var(--gold);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">
+        + Connect for Multiplayer & AI
+      </button>
+    </div>
+
+    <div class="section">
+      <span class="label" style="text-align:center;display:block">Choose a Game</span>
+      <div class="game-grid" id="game-grid">
+        <div class="game-tile" onclick="selectGame('taboo')" id="tile-taboo">
+          <svg class="game-tile-icon" viewBox="0 0 100 100"><use href="#icon-taboo"/></svg>
+          <div class="game-tile-name">Bible Taboo</div>
+          <div class="game-tile-desc">Describe without forbidden words</div>
+        </div>
+        <div class="game-tile" onclick="selectGame('apples')" id="tile-apples">
+          <svg class="game-tile-icon" viewBox="0 0 100 100"><use href="#icon-apples"/></svg>
+          <div class="game-tile-name">Apples to Apples</div>
+          <div class="game-tile-desc">Judge picks the best match</div>
+        </div>
+        <div class="game-tile" onclick="selectGame('trivia')" id="tile-trivia">
+          <svg class="game-tile-icon" viewBox="0 0 100 100"><use href="#icon-trivia"/></svg>
+          <div class="game-tile-name">Bible Trivia</div>
+          <div class="game-tile-desc">Who knows the Word best?</div>
+        </div>
+        <div class="game-tile" onclick="selectGame('gestures')" id="tile-gestures">
+          <svg class="game-tile-icon" viewBox="0 0 100 100"><use href="#icon-gestures"/></svg>
+          <div class="game-tile-name">Bible Gestures</div>
+          <div class="game-tile-desc">Act it out — no words!</div>
+        </div>
+        <div class="game-tile" onclick="selectGame('telestrations')" id="tile-telestrations">
+          <svg class="game-tile-icon" viewBox="0 0 100 100"><use href="#icon-telestrations"/></svg>
+          <div class="game-tile-name">Bible Telestrations</div>
+          <div class="game-tile-desc">Draw → pass → guess</div>
+        </div>
+        <div class="game-tile" onclick="selectGame('fakeartist')" id="tile-fakeartist">
+          <svg class="game-tile-icon" viewBox="0 0 100 100"><use href="#icon-fakeartist"/></svg>
+          <div class="game-tile-name">Fake Artist</div>
+          <div class="game-tile-desc">One player doesn't know</div>
+        </div>
+        <div class="game-tile" onclick="selectGame('pictionary')" id="tile-pictionary">
+          <svg class="game-tile-icon" viewBox="0 0 100 100"><use href="#icon-pictionary"/></svg>
+          <div class="game-tile-name">Bible Pictionary</div>
+          <div class="game-tile-desc">Draw for your team</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <span class="label" style="text-align:center;display:block">Difficulty</span>
+      <div class="diff-row">
+        <button class="diff-btn sel-easy" onclick="selectDiff('easy')" id="diff-easy">🌿 Easy</button>
+        <button class="diff-btn" onclick="selectDiff('medium')" id="diff-medium">🔥 Medium</button>
+        <button class="diff-btn" onclick="selectDiff('hard')" id="diff-hard">⚔️ Hard</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <span class="label">Your Name</span>
+      <input class="input" id="player-name" placeholder="e.g. Matheson" maxlength="20">
+    </div>
+
+    <div class="section flex-col">
+      <button class="btn btn-gold" onclick="startSolo()">▶ Play Solo / Host</button>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-outline" onclick="showJoin()" style="flex:1">Join Room</button>
+        <button class="btn btn-ghost" onclick="hostRoom()" style="flex:1">Create Room</button>
+      </div>
+    </div>
+
+    <div class="section" id="join-section" style="display:none">
+      <span class="label">Room Code</span>
+      <div style="display:flex;gap:10px">
+        <input class="input" id="room-code-input" placeholder="ABCDE"
+          maxlength="5" style="text-transform:uppercase;letter-spacing:4px;font-weight:700;font-size:18px">
+        <button class="btn btn-gold btn-sm" onclick="joinRoom()">Join</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SCREEN: LOBBY
+═══════════════════════════════════════════ -->
+<div class="screen" id="screen-lobby">
+  <button class="back-btn" onclick="goHome()">← Back</button>
+  <div class="text-center section">
+    <span class="label">Room Code</span>
+    <div class="room-code-badge" id="lobby-code">XXXXX</div>
+    <div class="hint">Share with friends to join</div>
+  </div>
+  <div class="game-card section">
+    <span class="label">Game</span>
+    <div style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700" id="lobby-game"></div>
+    <div style="font-size:13px;color:var(--ink3);margin-top:4px" id="lobby-diff"></div>
+  </div>
+  <div class="section">
+    <span class="label">Players (<span id="p-count">0</span>)</span>
+    <div id="player-list" class="flex-wrap"></div>
+  </div>
+  <div class="mt-auto flex-col" style="padding-top:20px">
+    <div id="host-controls" style="display:none;margin-bottom:10px">
+      <button class="btn btn-outline" onclick="openTimerModal()" style="font-size:13px;padding:10px">
+        ⏱ Timer Settings
+      </button>
+    </div>
+    <button class="btn btn-gold" id="start-btn" onclick="startGame()">Start Game ✦</button>
+    <div class="hint" id="lobby-hint">Waiting for players...</div>
+    <div class="flex" style="justify-content:center;margin-top:8px;gap:6px">
+      <span class="conn-dot" style="color:var(--sage)"></span>
+      <span style="font-size:11px;color:var(--ink3)" id="sync-status">Connecting...</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SCREEN: TABOO
+═══════════════════════════════════════════ -->
+<div class="screen" id="screen-taboo">
+  <div class="flex-between" style="margin-bottom:10px">
+    <button class="back-btn" onclick="confirmBack()" style="margin-bottom:0">← Exit</button>
+    <div style="display:flex;align-items:center;gap:12px">
+      <div class="timer-circle" id="taboo-timer" style="width:52px;height:52px;font-size:20px">60</div>
+      <div style="text-align:right">
+        <div style="font-size:10px;color:var(--ink3)">Card</div>
+        <div style="font-family:'Playfair Display',serif;font-weight:700;font-size:16px" id="taboo-prog">1/20</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLIP CARD: back shown first, click to reveal the word -->
+  <div class="flip-card" id="taboo-flip" onclick="doFlip('taboo-flip')">
+    <div class="flip-card-inner">
+      <!-- BACK (shown first) -->
+      <div class="flip-card-back">
+        <svg width="100%" viewBox="0 0 200 300" style="display:block;border-radius:22px"><use href="#card-back-taboo"/></svg>
+      </div>
+      <!-- FRONT (revealed on flip) — full card content here -->
+      <div class="flip-card-front" style="background:var(--surface);">
+        <div style="background:linear-gradient(135deg,#8b2020,#c13030);padding:20px 20px 16px;text-align:center;">
+          <div style="font-size:9px;letter-spacing:3px;color:rgba(255,255,255,0.65);margin-bottom:6px;font-weight:600">GUESS THIS WORD</div>
+          <div style="font-family:'Playfair Display',serif;font-size:clamp(26px,7vw,40px);font-weight:900;color:#fff;line-height:1;" id="taboo-word">BETHLEHEM</div>
+        </div>
+        <div style="padding:14px 16px" id="taboo-forbidden"></div>
+      </div>
+    </div>
+  </div>
+  <div class="flip-tap-hint" id="taboo-tap-hint">↑ Tap card to reveal</div>
+
+  <div id="taboo-giver" style="display:none;margin-top:12px">
+    <div class="flex-col">
+      <button class="btn btn-success" onclick="tabooCorrect()">✓ Got It! (+1)</button>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-outline btn-sm" onclick="tabooSkip()" style="flex:1">⟳ Next Card</button>
+        <button class="btn btn-danger btn-sm" onclick="tabooTaboo()" style="flex:1">🚫 Taboo! (−1)</button>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="nextTabooTurn()" style="font-size:12px;margin-top:2px">⏭ End My Turn</button>
+    </div>
+  </div>
+  <div id="taboo-guesser" style="display:none;text-align:center;padding:16px">
+    <div style="font-size:44px;margin-bottom:8px">👂</div>
+    <div style="font-family:'Playfair Display',serif;font-size:17px;font-weight:700">You're guessing!</div>
+    <div style="font-size:13px;color:var(--ink3);margin-top:5px">Listen and say the word</div>
+  </div>
+
+  <div class="section mt-auto" style="padding-top:12px">
+    <div class="flex-between" style="margin-bottom:8px">
+      <span class="label" style="margin-bottom:0">Scores</span>
+      <button class="btn btn-ghost btn-sm" onclick="openScoreEdit()" style="font-size:11px;padding:5px 10px" id="taboo-score-edit-btn">✏️ Edit</button>
+    </div>
+    <div id="taboo-scores"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SCREEN: APPLES TO APPLES
+═══════════════════════════════════════════ -->
+<div class="screen" id="screen-apples">
+  <div class="flex-between" style="margin-bottom:14px">
+    <button class="back-btn" onclick="confirmBack()" style="margin-bottom:0">← Exit</button>
+    <div style="font-size:13px;color:var(--ink3)" id="apples-round">Round 1</div>
+  </div>
+
+  <!-- GREEN CARD FLIP -->
+  <div class="flip-card" id="apples-green-flip" onclick="doFlip('apples-green-flip')" style="margin-bottom:4px">
+    <div class="flip-card-inner">
+      <div class="flip-card-back">
+        <svg width="100%" viewBox="0 0 200 140" style="display:block;border-radius:22px"><use href="#card-back-apples-green"/></svg>
+      </div>
+      <div class="flip-card-front apple-green-front" style="position:absolute;top:0;left:0;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;min-height:120px;">
+        <div style="font-size:9px;letter-spacing:3px;color:rgba(255,255,255,0.7);margin-bottom:8px;font-weight:600">FIND THE BEST MATCH FOR…</div>
+        <div style="font-family:'Playfair Display',serif;font-size:clamp(24px,6vw,36px);font-weight:900;color:#fff;line-height:1.1" id="apples-green-word">BRAVE</div>
+      </div>
+    </div>
+  </div>
+  <div class="flip-tap-hint" style="margin-bottom:8px">↑ Tap to reveal the green card</div>
+
+  <div id="apples-player-view">
+    <span class="label">Your Cards — pick the best match</span>
+    <div id="apples-red-cards"></div>
+    <button class="btn btn-gold" id="apples-submit" onclick="applesSubmit()" disabled style="margin-top:8px">Submit Card</button>
+  </div>
+  <div id="apples-judge-view" style="display:none">
+    <div class="game-card text-center" style="margin-bottom:14px">
+      <div style="font-size:32px;margin-bottom:8px">⚖️</div>
+      <div style="font-family:'Playfair Display',serif;font-size:17px;font-weight:700">You're the Judge!</div>
+      <div style="font-size:12px;color:var(--ink3);margin-top:4px">Tap the best card to pick a winner</div>
+    </div>
+    <span class="label">Submitted Cards</span>
+    <div id="apples-submissions"></div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn btn-gold" id="apples-judge-btn" onclick="applesPickWinner()" style="display:none;flex:1">Pick Winner ✦</button>
+      <button class="btn btn-ghost btn-sm" onclick="applesSkip()" id="apples-skip-btn" style="flex:0 0 auto">⟳ Skip Round</button>
+    </div>
+  </div>
+
+  <div class="section mt-auto" style="padding-top:12px">
+    <div class="flex-between" style="margin-bottom:8px">
+      <span class="label" style="margin-bottom:0">Scores</span>
+      <button class="btn btn-ghost btn-sm" onclick="openScoreEdit()" style="font-size:11px;padding:5px 10px">✏️ Edit</button>
+    </div>
+    <div id="apples-scores"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SCREEN: TRIVIA
+═══════════════════════════════════════════ -->
+<div class="screen" id="screen-trivia">
+  <div class="flex-between" style="margin-bottom:10px">
+    <button class="back-btn" onclick="confirmBack()" style="margin-bottom:0">← Exit</button>
+    <div style="display:flex;align-items:center;gap:12px">
+      <div class="timer-circle" id="trivia-timer" style="width:52px;height:52px;font-size:20px">30</div>
+      <div style="font-family:'Playfair Display',serif;font-weight:700;font-size:16px" id="trivia-prog">1/20</div>
+    </div>
+  </div>
+
+  <!-- FLIP CARD: tap to reveal question -->
+  <div class="flip-card" id="trivia-flip" onclick="doFlip('trivia-flip')">
+    <div class="flip-card-inner">
+      <div class="flip-card-back">
+        <svg width="100%" viewBox="0 0 200 300" style="display:block;max-height:180px;border-radius:22px"><use href="#card-back-trivia"/></svg>
+      </div>
+      <div class="flip-card-front" style="background:var(--surface);padding:24px;display:flex;flex-direction:column;justify-content:center;min-height:140px;">
+        <div style="font-size:9px;letter-spacing:3px;color:var(--gold);margin-bottom:10px;font-weight:600;text-align:center">BIBLE TRIVIA</div>
+        <div style="font-family:'Playfair Display',serif;font-size:clamp(15px,3.8vw,20px);font-weight:700;line-height:1.45;text-align:center;color:var(--ink)" id="trivia-q">Question here</div>
+      </div>
+    </div>
+  </div>
+  <div class="flip-tap-hint" id="trivia-tap-hint">↑ Tap card to reveal question</div>
+
+  <div id="trivia-options" style="margin-top:10px"></div>
+  <button class="btn btn-ghost btn-sm" onclick="triviaSkip()" style="width:100%;margin-top:4px;font-size:12px">⟳ Skip Question</button>
+  <div class="game-card" id="trivia-reveal" style="display:none;text-align:center;margin-top:10px;border-color:var(--sage)">
+    <div style="font-size:10px;font-weight:700;color:var(--sage);letter-spacing:2px;margin-bottom:6px">CORRECT ANSWER</div>
+    <div style="font-family:'Playfair Display',serif;font-size:17px;font-weight:700" id="trivia-answer"></div>
+  </div>
+
+  <div class="section mt-auto" style="padding-top:12px">
+    <div class="flex-between" style="margin-bottom:8px">
+      <span class="label" style="margin-bottom:0">Scores</span>
+      <button class="btn btn-ghost btn-sm" onclick="openScoreEdit()" style="font-size:11px;padding:5px 10px">✏️ Edit</button>
+    </div>
+    <div id="trivia-scores"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SCREEN: GESTURES
+═══════════════════════════════════════════ -->
+<div class="screen" id="screen-gestures">
+  <div class="flex-between" style="margin-bottom:12px">
+    <button class="back-btn" onclick="confirmBack()" style="margin-bottom:0">← Exit</button>
+    <div style="font-size:16px;font-family:'Playfair Display',serif;font-weight:700" id="gestures-prog">1/20</div>
+  </div>
+  <div class="timer-circle" id="gestures-timer">90</div>
+  <div id="gestures-actor">
+    <div class="game-card text-center" style="margin-bottom:14px">
+      <div style="display:inline-block;padding:3px 14px;background:var(--dusk-dim);border:1px solid var(--dusk);color:var(--dusk);border-radius:999px;font-size:11px;font-weight:600;margin-bottom:12px" id="gestures-cat">Category</div>
+      <div style="font-family:'Playfair Display',serif;font-size:clamp(26px,7vw,40px);font-weight:900;line-height:1.1;margin-bottom:10px" id="gestures-word">WORD</div>
+      <div style="font-size:12px;color:var(--ink3);font-style:italic" id="gestures-hint">Hint</div>
+    </div>
+    <div class="flex-col">
+      <button class="btn btn-success" onclick="gesturesGot()">✓ Team Got It! (+1)</button>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-outline btn-sm" onclick="gesturesSkip()" style="flex:1">⟳ Next Card</button>
+        <button class="btn btn-ghost btn-sm" onclick="nextGesturesTurn()" style="flex:1">⏭ End My Turn</button>
+      </div>
+    </div>
+  </div>
+  <div id="gestures-guesser" style="display:none;text-align:center;padding:24px">
+    <div style="font-size:64px;margin-bottom:12px">🎭</div>
+    <div style="font-family:'Playfair Display',serif;font-size:22px;font-weight:700">Watch & Guess!</div>
+    <div style="font-size:13px;color:var(--ink3);margin-top:6px">Shout your guesses!</div>
+  </div>
+  <div class="section mt-auto" style="padding-top:12px">
+    <div class="flex-between" style="margin-bottom:8px">
+      <span class="label" style="margin-bottom:0">Scores</span>
+      <button class="btn btn-ghost btn-sm" onclick="openScoreEdit()" style="font-size:11px;padding:5px 10px">✏️ Edit</button>
+    </div>
+    <div id="gestures-scores"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SCREEN: TELESTRATIONS (Drawing + passing)
+═══════════════════════════════════════════ -->
+<div class="screen screen-full" id="screen-telestrations">
+  <div class="draw-container" style="height:100vh">
+    <div class="draw-header">
+      <button class="back-btn" onclick="confirmBack()" style="margin-bottom:0;flex-shrink:0">← Exit</button>
+      <div class="draw-word-display" id="tele-prompt-display">Draw: ...</div>
+      <div style="font-size:12px;color:var(--ink3);flex-shrink:0;text-align:right">
+        <div>Phase <span id="tele-phase-num">1</span></div>
+        <div id="tele-timer-mini" style="font-family:'Playfair Display',serif;font-weight:700;font-size:16px;color:var(--gold)">60</div>
+      </div>
+    </div>
+    <!-- Phase bar -->
+    <div class="tele-phase-bar" id="tele-phase-bar"></div>
+    <div class="canvas-wrapper" id="tele-canvas-wrapper">
+      <canvas class="draw-canvas" id="tele-canvas"></canvas>
+    </div>
+    <div class="draw-toolbar">
+      <div class="brush-row" id="tele-brush-row"></div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <div class="color-row" id="tele-color-row"></div>
+        <input type="range" class="size-slider" id="tele-size" min="1" max="40" value="5">
+        <button class="tool-btn" id="tele-eraser-btn" onclick="toggleEraser('tele')">Eraser</button>
+        <button class="tool-btn" onclick="undoStroke('tele')">↩ Undo</button>
+        <button class="tool-btn" onclick="clearCanvas('tele')">🗑</button>
+      </div>
+    </div>
+    <!-- Guess input phase -->
+    <div id="tele-guess-panel" style="display:none;padding:16px;background:var(--surface);border-top:1px solid var(--border)">
+      <span class="label">What do you see? Write your guess:</span>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <input class="input" id="tele-guess-input" placeholder="I think this is...">
+        <button class="btn btn-gold btn-sm" onclick="teleSubmitGuess()">Submit</button>
+      </div>
+    </div>
+    <!-- Waiting panel -->
+    <div id="tele-wait-panel" style="display:none;padding:20px;text-align:center;background:var(--surface);border-top:1px solid var(--border)">
+      <div class="ai-spinner" style="margin:0 auto 12px"></div>
+      <div style="font-size:14px;color:var(--ink3)" id="tele-wait-text">Waiting for others...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SCREEN: FAKE ARTIST
+═══════════════════════════════════════════ -->
+<div class="screen screen-full" id="screen-fakeartist">
+  <div class="draw-container" style="height:100vh">
+    <div class="draw-header">
+      <button class="back-btn" onclick="confirmBack()" style="margin-bottom:0;flex-shrink:0">← Exit</button>
+      <div class="draw-word-display">
+        <div style="font-size:10px;color:var(--ink3);letter-spacing:2px">YOUR WORD</div>
+        <div id="fake-word-display" style="font-size:16px;font-weight:700">???</div>
+      </div>
+      <div style="font-size:12px;color:var(--ink3);flex-shrink:0;text-align:right">
+        <div>Turn <span id="fake-turn-num">1</span></div>
+        <div id="fake-timer-mini" style="font-family:'Playfair Display',serif;font-weight:700;font-size:16px;color:var(--gold)">30</div>
+      </div>
+    </div>
+    <div class="canvas-wrapper" id="fake-canvas-wrapper">
+      <canvas class="draw-canvas" id="fake-canvas"></canvas>
+    </div>
+    <div class="draw-toolbar">
+      <div class="brush-row" id="fake-brush-row"></div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <div class="color-row" id="fake-color-row"></div>
+        <input type="range" class="size-slider" id="fake-size" min="1" max="40" value="5">
+        <button class="tool-btn" id="fake-eraser-btn" onclick="toggleEraser('fake')">Eraser</button>
+        <button class="tool-btn" onclick="undoStroke('fake')">↩ Undo</button>
+        <button class="tool-btn" onclick="clearCanvas('fake')">🗑</button>
+      </div>
+    </div>
+    <div id="fake-your-turn-panel" style="display:none;padding:12px 16px;background:var(--surface);border-top:1px solid var(--border);text-align:center">
+      <div style="font-size:13px;color:var(--gold);font-weight:600;margin-bottom:8px">✏️ Your turn — add ONE stroke!</div>
+      <button class="btn btn-gold btn-sm" onclick="fakeDoneTurn()">Done with my stroke</button>
+    </div>
+    <div id="fake-wait-panel" style="display:none;padding:12px 16px;background:var(--surface);border-top:1px solid var(--border);text-align:center">
+      <div style="font-size:13px;color:var(--ink3)">Waiting for <span id="fake-wait-name">others</span>...</div>
+    </div>
+    <!-- Voting phase -->
+    <div id="fake-vote-panel" style="display:none;padding:16px;background:var(--surface);border-top:1px solid var(--border)">
+      <span class="label">Who is the Fake Artist? Vote now!</span>
+      <div id="fake-vote-list"></div>
+    </div>
+    <!-- Result phase -->
+    <div id="fake-result-panel" style="display:none;padding:16px;background:var(--surface);border-top:1px solid var(--border);text-align:center">
+      <div style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700;margin-bottom:8px" id="fake-result-text">Result</div>
+      <div style="font-size:13px;color:var(--ink3);margin-bottom:12px">The word was: <strong id="fake-reveal-word"></strong></div>
+      <button class="btn btn-gold" onclick="fakeNextRound()">Next Round</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SCREEN: PICTIONARY
+═══════════════════════════════════════════ -->
+<div class="screen screen-full" id="screen-pictionary">
+  <div class="draw-container" style="height:100vh">
+    <div class="draw-header">
+      <button class="back-btn" onclick="confirmBack()" style="margin-bottom:0;flex-shrink:0">← Exit</button>
+      <div class="draw-word-display" id="pict-word-display">
+        <div style="font-size:10px;color:var(--ink3);letter-spacing:2px">DRAW THIS</div>
+        <div id="pict-word" style="font-size:16px;font-weight:700">Word</div>
+      </div>
+      <div style="font-size:12px;color:var(--ink3);flex-shrink:0;text-align:right">
+        <div id="pict-timer-mini" style="font-family:'Playfair Display',serif;font-weight:700;font-size:20px;color:var(--gold)">90</div>
+      </div>
+    </div>
+    <div class="canvas-wrapper" id="pict-canvas-wrapper">
+      <canvas class="draw-canvas" id="pict-canvas"></canvas>
+    </div>
+    <div id="pict-toolbar" class="draw-toolbar">
+      <div class="brush-row" id="pict-brush-row"></div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <div class="color-row" id="pict-color-row"></div>
+        <input type="range" class="size-slider" id="pict-size" min="1" max="40" value="5">
+        <button class="tool-btn" id="pict-eraser-btn" onclick="toggleEraser('pict')">Eraser</button>
+        <button class="tool-btn" onclick="undoStroke('pict')">↩ Undo</button>
+        <button class="tool-btn" onclick="clearCanvas('pict')">🗑</button>
+      </div>
+    </div>
+    <!-- Guesser panel -->
+    <div id="pict-guess-panel" style="display:none;padding:12px 16px;background:var(--surface);border-top:1px solid var(--border)">
+      <div style="display:flex;gap:8px">
+        <input class="input" id="pict-guess-input" placeholder="Type your guess..." style="padding:10px 14px;font-size:14px">
+        <button class="btn btn-gold btn-sm" onclick="pictGuess()">Guess!</button>
+      </div>
+    </div>
+    <!-- Correct guess -->
+    <div id="pict-correct-panel" style="display:none;padding:16px;background:var(--surface);border-top:1px solid var(--border);text-align:center">
+      <div style="font-size:32px;margin-bottom:6px">🎉</div>
+      <div style="font-family:'Playfair Display',serif;font-size:18px;font-weight:700" id="pict-correct-text">Someone got it!</div>
+      <div style="display:flex;gap:10px;margin-top:12px">
+        <button class="btn btn-gold" onclick="pictNextRound()" style="flex:1">Next Round</button>
+        <button class="btn btn-ghost btn-sm" onclick="pictSkip()" style="flex:0 0 auto">⟳ Skip</button>
+      </div>
+    </div>
+    <!-- Pictionary skip (drawer can skip) -->
+    <div id="pict-drawer-skip" style="display:none;padding:8px 16px;background:var(--surface);border-top:1px solid var(--border);text-align:center">
+      <button class="btn btn-ghost btn-sm" onclick="pictSkip()" style="font-size:12px">⟳ Skip this word</button>
+    </div>
+  </div>
+  <!-- Score overlay -->
+  <div style="position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);padding:8px 16px;display:none" id="pict-score-bar">
+    <div id="pict-scores" style="display:flex;gap:12px;overflow-x:auto"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SCREEN: GAME OVER
+═══════════════════════════════════════════ -->
+<div class="screen" id="screen-gameover" style="align-items:center;justify-content:center;text-align:center">
+  <div style="font-size:72px;margin-bottom:16px">🏆</div>
+  <div style="font-family:'Playfair Display',serif;font-size:36px;font-weight:900;margin-bottom:8px">Game Over!</div>
+  <div style="font-size:15px;color:var(--ink3);margin-bottom:28px" id="winner-text">Great game!</div>
+  <div id="final-scores" style="width:100%;max-width:400px;margin-bottom:28px"></div>
+  <div style="font-size:12px;color:var(--ink3);font-style:italic;margin-bottom:24px">"Your word is a lamp to my feet" — Psalm 119:105</div>
+  <div class="flex-col" style="width:100%">
+    <button class="btn btn-gold" onclick="playAgain()">Play Again</button>
+    <button class="btn btn-ghost" onclick="goHome()">Back to Home</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     TIMER SETTINGS MODAL
+═══════════════════════════════════════════ -->
+<div class="modal-overlay" id="timerModal">
+  <div class="modal">
+    <h2 style="margin-bottom:4px">⏱ Timer Settings</h2>
+    <p style="font-size:13px;color:var(--ink3);margin-bottom:20px">Customize timers for each game (seconds)</p>
+
+    <div id="timer-settings-rows"></div>
+
+    <div style="margin-top:20px;display:flex;gap:10px">
+      <button class="btn btn-gold" onclick="saveTimerSettings()" style="flex:1">Save</button>
+      <button class="btn btn-ghost" onclick="closeTimerModal()" style="flex:1">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SCORE EDIT MODAL
+═══════════════════════════════════════════ -->
+<div class="modal-overlay" id="scoreEditModal">
+  <div class="modal">
+    <h2 style="margin-bottom:4px">✏️ Adjust Scores</h2>
+    <p style="font-size:13px;color:var(--ink3);margin-bottom:20px">Host can manually adjust any player's score</p>
+    <div id="score-edit-rows"></div>
+    <div style="margin-top:20px;display:flex;gap:10px">
+      <button class="btn btn-gold" onclick="saveScoreEdits()" style="flex:1">Save Scores</button>
+      <button class="btn btn-ghost" onclick="closeScoreEdit()" style="flex:1">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SCORE HISTORY MODAL
+═══════════════════════════════════════════ -->
+<div class="modal-overlay" id="scoreHistModal">
+  <div class="modal">
+    <h2 style="margin-bottom:4px">📊 Score History</h2>
+    <p style="font-size:13px;color:var(--ink3);margin-bottom:16px">Round-by-round breakdown</p>
+    <div id="score-hist-content"></div>
+    <button class="btn btn-ghost" onclick="closeScoreHist()" style="margin-top:16px">Close</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// BIBLE GAMES — CORE JS
+// ═══════════════════════════════════════════════════════════
+
+// ── GAME DATA ──────────────────────────────────────────────
+const FALLBACK = {
+  taboo: {
+    easy:[
+      {word:"Noah",taboo:["ark","flood","animals","rain","rainbow"]},
+      {word:"David",taboo:["Goliath","king","psalms","shepherd","sling"]},
+      {word:"Moses",taboo:["Egypt","sea","commandments","staff","pharaoh"]},
+      {word:"Jesus",taboo:["God","savior","cross","resurrection","love"]},
+      {word:"Adam",taboo:["Eve","garden","apple","sin","creation"]},
+      {word:"Mary",taboo:["Jesus","mother","virgin","angel","birth"]},
+      {word:"Peter",taboo:["disciple","rock","church","fish","deny"]},
+      {word:"Paul",taboo:["missionary","letters","Saul","Damascus","prison"]},
+      {word:"Abraham",taboo:["Isaac","faith","covenant","Sarah","promised"]},
+      {word:"Daniel",taboo:["lions","den","Babylon","dream","prayer"]},
+      {word:"Jonah",taboo:["whale","fish","Nineveh","storm","boat"]},
+      {word:"Solomon",taboo:["wisdom","temple","king","wealth","proverbs"]},
+      {word:"Elijah",taboo:["prophet","fire","chariot","Baal","Elisha"]},
+      {word:"Joseph",taboo:["coat","Egypt","brothers","dreams","pit"]},
+      {word:"Samson",taboo:["Delilah","hair","strength","Philistines","lion"]},
+      {word:"Ruth",taboo:["Naomi","Boaz","loyalty","Moab","gleaning"]},
+      {word:"Esther",taboo:["queen","Mordecai","Haman","Persia","save"]},
+      {word:"Gideon",taboo:["army","300","Midianites","fleece","trumpet"]},
+      {word:"Joshua",taboo:["Jericho","walls","Canaan","battle","Moses"]},
+      {word:"John",taboo:["disciple","beloved","Revelation","Gospel","Baptist"]},
+    ],
+    medium:[
+      {word:"Bethlehem",taboo:["Jesus","born","manger","city","David"]},
+      {word:"Pentecost",taboo:["Holy Spirit","tongues","fire","disciples","wind"]},
+      {word:"Baptism",taboo:["water","John","Jordan","Jesus","cleanse"]},
+      {word:"Covenant",taboo:["promise","God","Abraham","agreement","sign"]},
+      {word:"Parable",taboo:["story","teaching","Jesus","lesson","meaning"]},
+      {word:"Manna",taboo:["bread","wilderness","Israel","food","heaven"]},
+      {word:"Passover",taboo:["Egypt","lamb","blood","exodus","plague"]},
+      {word:"Lazarus",taboo:["raised","dead","Jesus","tomb","Bethany"]},
+      {word:"Prodigal",taboo:["son","father","return","pig","party"]},
+      {word:"Resurrection",taboo:["Jesus","dead","alive","tomb","Easter"]},
+      {word:"Pharisee",taboo:["religious","law","leader","Jewish","strict"]},
+      {word:"Sabbath",taboo:["rest","seventh","day","law","worship"]},
+      {word:"Tabernacle",taboo:["tent","worship","Moses","ark","desert"]},
+      {word:"Repentance",taboo:["turn","sorry","sin","change","forgiveness"]},
+      {word:"Atonement",taboo:["sin","sacrifice","forgiveness","blood","cover"]},
+      {word:"Prophecy",taboo:["foretell","prophet","future","God","message"]},
+      {word:"Disciple",taboo:["follower","twelve","Jesus","learn","apostle"]},
+      {word:"Goliath",taboo:["giant","David","stone","Philistine","battle"]},
+      {word:"Sermon",taboo:["mount","blessed","teaching","Jesus","Beatitudes"]},
+      {word:"Proverbs",taboo:["wisdom","Solomon","sayings","book","advice"]},
+    ],
+    hard:[
+      {word:"Melchizedek",taboo:["priest","king","Salem","Abraham","bread"]},
+      {word:"Sanctification",taboo:["holy","growth","Spirit","set apart","process"]},
+      {word:"Sheol",taboo:["death","grave","underworld","Hebrew","dead"]},
+      {word:"Eschatology",taboo:["end times","last","future","study","theology"]},
+      {word:"Theophany",taboo:["God","appear","visible","manifestation","burning"]},
+      {word:"Propitiation",taboo:["appease","wrath","sacrifice","Jesus","satisfaction"]},
+      {word:"Kenosis",taboo:["Jesus","emptied","human","divine","incarnation"]},
+      {word:"Hermeneutics",taboo:["interpret","method","scripture","meaning","study"]},
+      {word:"Theodicy",taboo:["evil","suffering","God","justify","good"]},
+      {word:"Soteriology",taboo:["salvation","save","doctrine","study","theology"]},
+      {word:"Christology",taboo:["Jesus","Christ","nature","study","divine"]},
+      {word:"Antinomianism",taboo:["law","grace","ignore","rules","doctrine"]},
+      {word:"Parousia",taboo:["second coming","Jesus","return","Greek","presence"]},
+      {word:"Imputation",taboo:["righteousness","credited","sin","account","transfer"]},
+      {word:"Theocracy",taboo:["God","rules","government","Israel","king"]},
+      {word:"Pneumatology",taboo:["Spirit","Holy Ghost","doctrine","study","theology"]},
+      {word:"Synoptic",taboo:["Gospels","Matthew","Mark","Luke","similar"]},
+      {word:"Inerrancy",taboo:["Bible","error","truth","perfect","scripture"]},
+      {word:"Dispensation",taboo:["era","period","time","God","management"]},
+      {word:"Hypostatic",taboo:["union","nature","Jesus","divine","human"]},
+    ]
+  },
+  trivia: {
+    easy:[
+      {q:"How many days did God take to create the world?",a:"6 days (rested on the 7th)"},
+      {q:"What were the names of Adam's first two sons?",a:"Cain and Abel"},
+      {q:"How many disciples did Jesus have?",a:"12"},
+      {q:"What animal spoke to Balaam?",a:"A donkey"},
+      {q:"In what city was Jesus born?",a:"Bethlehem"},
+      {q:"What is the shortest verse in the Bible?",a:"Jesus wept (John 11:35)"},
+      {q:"Who was swallowed by a great fish?",a:"Jonah"},
+      {q:"How many plagues were in Egypt?",a:"10"},
+      {q:"What river was Jesus baptized in?",a:"The Jordan River"},
+      {q:"What is the first book of the Bible?",a:"Genesis"},
+      {q:"Who denied Jesus three times?",a:"Peter"},
+      {q:"Who was the first king of Israel?",a:"Saul"},
+      {q:"What did Jesus turn water into?",a:"Wine"},
+      {q:"What tree did Zacchaeus climb to see Jesus?",a:"A sycamore tree"},
+      {q:"How many books are in the Bible?",a:"66"},
+      {q:"Who built the ark?",a:"Noah"},
+      {q:"What guided Israel in the desert at night?",a:"A pillar of fire"},
+      {q:"Who wrote most of the Psalms?",a:"David"},
+      {q:"How old was Noah when the flood came?",a:"600 years old"},
+      {q:"What was the name of Abraham's wife?",a:"Sarah"},
+    ],
+    medium:[
+      {q:"What is the name of the angel who appeared to Mary?",a:"Gabriel (Luke 1:26)"},
+      {q:"How many years did the Israelites wander in the desert?",a:"40 years"},
+      {q:"What was Paul's original name?",a:"Saul"},
+      {q:"Who defeated the Midianites with only 300 men?",a:"Gideon"},
+      {q:"What Pharisee visited Jesus at night?",a:"Nicodemus"},
+      {q:"Who replaced Judas as the 12th apostle?",a:"Matthias"},
+      {q:"What was the name of Moses' wife?",a:"Zipporah"},
+      {q:"Which prophet was taken to heaven in a whirlwind?",a:"Elijah"},
+      {q:"Who was the first Christian martyr?",a:"Stephen"},
+      {q:"How many days was Lazarus in the tomb?",a:"4 days (John 11:17)"},
+      {q:"What is the last book of the Old Testament?",a:"Malachi"},
+      {q:"What was Abraham's first son's name?",a:"Ishmael"},
+      {q:"Who interpreted Pharaoh's dreams of cows and grain?",a:"Joseph"},
+      {q:"What city's walls fell after marching 7 times?",a:"Jericho"},
+      {q:"Which tribe of Israel was Paul from?",a:"Benjamin"},
+      {q:"What did Elijah ask for under the juniper tree?",a:"To die (1 Kings 19:4)"},
+      {q:"Who was Barnabas's cousin?",a:"John Mark"},
+      {q:"Which prophet married a woman named Gomer?",a:"Hosea"},
+      {q:"Who was the commander of David's army?",a:"Joab"},
+      {q:"How many elders are around the throne in Revelation?",a:"24"},
+    ],
+    hard:[
+      {q:"What was the name of King David's firstborn son?",a:"Amnon (2 Samuel 3:2)"},
+      {q:"In what city did Paul preach at Mars Hill?",a:"Athens (Acts 17)"},
+      {q:"Who was the father of John the Baptist?",a:"Zechariah"},
+      {q:"How many psalms are in the book of Psalms?",a:"150"},
+      {q:"What is the Hebrew name for the first five books?",a:"Torah (or Pentateuch)"},
+      {q:"Who wrote Lamentations traditionally?",a:"Jeremiah"},
+      {q:"In what language was most of the New Testament written?",a:"Koine Greek"},
+      {q:"How many seals are opened in Revelation?",a:"7 seals"},
+      {q:"Who was Boaz's mother?",a:"Rahab (Matthew 1:5)"},
+      {q:"What was Abraham's father's name?",a:"Terah (Genesis 11:27)"},
+      {q:"What does 'Immanuel' mean?",a:"God with us"},
+      {q:"What is the last plague on Egypt?",a:"Death of the firstborn"},
+      {q:"What king is Ecclesiastes traditionally attributed to?",a:"Solomon (Qoheleth)"},
+      {q:"Who was Rahab and why was she notable?",a:"Canaanite who hid spies; ancestor of Jesus"},
+      {q:"What were the Urim and Thummim?",a:"Priestly objects used to seek God's will"},
+      {q:"How many brothers did Joseph (son of Jacob) have?",a:"11 brothers"},
+      {q:"What does 'Selah' mean in the Psalms?",a:"Pause / musical interlude"},
+      {q:"Which apostle was a tax collector before following Jesus?",a:"Matthew (Levi)"},
+      {q:"What is the name of the high priest who arrested Jesus?",a:"Caiaphas"},
+      {q:"How many times did Peter deny Jesus?",a:"Three times, before the rooster crowed"},
+    ]
+  },
+  gestures: {
+    easy:[
+      {word:"Praying",cat:"Action",hint:"On your knees, eyes closed"},
+      {word:"Building the Ark",cat:"Story",hint:"Noah's big construction project"},
+      {word:"Parting the Sea",cat:"Miracle",hint:"Moses' most famous moment"},
+      {word:"Fishing",cat:"Action",hint:"Disciples' original profession"},
+      {word:"Walking on Water",cat:"Miracle",hint:"Peter tried it too"},
+      {word:"Eating Forbidden Fruit",cat:"Story",hint:"Eve in the Garden"},
+      {word:"Healing the Blind",cat:"Miracle",hint:"Jesus touched their eyes"},
+      {word:"Raising Hands in Worship",cat:"Action",hint:"Common in church"},
+      {word:"Riding a Donkey",cat:"Story",hint:"Palm Sunday entrance"},
+      {word:"Blowing a Trumpet",cat:"Action",hint:"Jericho's walls fell"},
+      {word:"David Slinging a Stone",cat:"Story",hint:"Killing the giant"},
+      {word:"Turning Water into Wine",cat:"Miracle",hint:"Jesus' first miracle"},
+      {word:"Feeding the Crowd",cat:"Miracle",hint:"Loaves and fishes"},
+      {word:"Singing in Prison",cat:"Story",hint:"Paul and Silas at midnight"},
+      {word:"Carrying a Cross",cat:"Story",hint:"Jesus to Golgotha"},
+      {word:"Baptizing Someone",cat:"Action",hint:"John in the Jordan"},
+      {word:"Jonah Thrown Overboard",cat:"Story",hint:"Into the stormy sea"},
+      {word:"Fire from Heaven",cat:"Miracle",hint:"Elijah on Mount Carmel"},
+      {word:"The Good Shepherd",cat:"Symbol",hint:"Carrying a lost sheep"},
+      {word:"Writing on Stone",cat:"Action",hint:"Moses received these from God"},
+    ],
+    medium:[
+      {word:"Speaking in Tongues",cat:"Miracle",hint:"Day of Pentecost"},
+      {word:"Anointing with Oil",cat:"Action",hint:"Priests and prophets did this"},
+      {word:"Casting Out a Demon",cat:"Miracle",hint:"Jesus did this many times"},
+      {word:"Gideon's Fleece Test",cat:"Story",hint:"Wet and dry fleece"},
+      {word:"Saul Falling Off His Horse",cat:"Story",hint:"Road to Damascus"},
+      {word:"Valley of Dry Bones",cat:"Vision",hint:"Ezekiel — bones coming alive"},
+      {word:"Abraham Sacrificing Isaac",cat:"Story",hint:"Knife raised, then stopped"},
+      {word:"The Transfiguration",cat:"Miracle",hint:"Jesus glowed on a mountain"},
+      {word:"Washing Disciples' Feet",cat:"Action",hint:"Servant leadership"},
+      {word:"Daniel and the Handwriting",cat:"Story",hint:"Writing on the wall"},
+      {word:"Nehemiah Building the Wall",cat:"Action",hint:"Rebuilding Jerusalem"},
+      {word:"Esther Before the King",cat:"Story",hint:"Uninvited royal approach"},
+      {word:"Samson Pushing the Pillars",cat:"Story",hint:"Final act of strength"},
+      {word:"Peter Released from Prison",cat:"Miracle",hint:"Angel opened the chains"},
+      {word:"The Widow's Mite",cat:"Story",hint:"Tiny offering, big heart"},
+      {word:"Lazarus Coming Out",cat:"Miracle",hint:"Still wrapped in burial cloths"},
+      {word:"Naaman in the River",cat:"Story",hint:"7 times to be healed"},
+      {word:"Philip Teleported",cat:"Miracle",hint:"Spirit snatched him away"},
+      {word:"Reading a Scroll",cat:"Action",hint:"Before books were printed"},
+      {word:"Burning Incense",cat:"Action",hint:"Temple worship ritual"},
+    ],
+    hard:[
+      {word:"Ezekiel Lying on His Side",cat:"Prophecy",hint:"390 days as a sign"},
+      {word:"Jeremiah's Broken Pot",cat:"Prophecy",hint:"Object lesson for Judah"},
+      {word:"Aaron's Rod Budding",cat:"Miracle",hint:"Proving God's chosen leader"},
+      {word:"Bronze Snake on a Pole",cat:"Symbol",hint:"Healing in the wilderness"},
+      {word:"Balaam's Donkey Talking",cat:"Miracle",hint:"Animal confronts the prophet"},
+      {word:"Jacob Wrestling the Angel",cat:"Story",hint:"All night wrestling match"},
+      {word:"Isaiah Walking Barefoot",cat:"Prophecy",hint:"3-year sign against Egypt"},
+      {word:"Hosea's Symbolic Marriage",cat:"Prophecy",hint:"Married Gomer on God's command"},
+      {word:"Elisha's Bones Raising Dead",cat:"Miracle",hint:"Dead bones had power"},
+      {word:"Levites Carrying the Ark",cat:"Action",hint:"Poles on shoulders — no touching"},
+      {word:"John Eating the Scroll",cat:"Vision",hint:"Sweet then bitter — Revelation"},
+      {word:"Moses Striking the Rock",cat:"Story",hint:"Water came, but he shouldn't have"},
+      {word:"Elisha Makes Axe Float",cat:"Miracle",hint:"Iron floating on water"},
+      {word:"Joshua Commands Sun to Stop",cat:"Miracle",hint:"Battle of Gibeon"},
+      {word:"The Burning Bush",cat:"Story",hint:"But Moses' sandals must come off"},
+    ]
+  },
+  apples:{
+    easy:{
+      green:["Brave","Faithful","Powerful","Miraculous","Forgiving","Holy","Joyful","Peaceful","Loving","Wise","Strong","Patient","Humble","Grateful","Kind","Courageous","Merciful","Generous","Righteous","Pure"],
+      red:["Noah's Ark","Ten Commandments","David & Goliath","The Burning Bush","The Last Supper","Feeding 5,000","Walking on Water","The Nativity","The Empty Tomb","Parting the Red Sea","Jonah in the Whale","Daniel in the Lions' Den","The Garden of Eden","The Tower of Babel","Samson's Hair","The Fiery Furnace","The Prodigal Son","Water into Wine","The Good Samaritan","Elijah's Chariot of Fire","Joshua & Jericho","Ruth & Boaz","Esther's Bravery","The Lord's Prayer","The Great Commission"]
+    },
+    medium:{
+      green:["Unexpected","Controversial","Transformative","Ancient","Mysterious","Sacrificial","Prophetic","Redemptive","Convicting","Comforting","Revolutionary","Scandalous","Glorious","Steadfast","Paradoxical","Countercultural","Costly","Radical","Eternal","Humbling"],
+      red:["The Sermon on the Mount","Paul's Letters in Prison","John's Revelation","Gideon's 300 Warriors","Ezekiel's Valley of Dry Bones","Job's Suffering","Solomon's Temple","The Day of Pentecost","Abraham's Sacrifice of Isaac","Rahab's Red Cord","Nehemiah Rebuilding Walls","The Baptism of Jesus","Stephen's Stoning","The Golden Calf","Saul's Conversion","The Transfiguration","Deborah Leading Israel","The Rich Young Ruler","Ananias and Sapphira","Elijah Under the Juniper Tree"]
+    },
+    hard:{
+      green:["Eschatological","Typological","Paradoxical","Incarnational","Covenantal","Pneumatological","Soteriological","Christocentric","Kenotic","Teleological","Propitious","Imputed","Sanctifying","Apocalyptic","Theocratic"],
+      red:["The Hypostatic Union","Replacement Theology","The Millennial Reign","Pre-Trib Rapture Debate","Cessationism vs Continuationism","The Imprecatory Psalms","The Nephilim","Penal Substitution Theory","The New Jerusalem","Melchizedek's Priesthood","Double Predestination","The Two Witnesses","Council of Nicaea","Jacob's Ladder Vision","Moses' Shining Face"]
+    }
+  },
+  pictionary:{
+    easy:["Noah","David","Goliath","Moses","Jonah","Jesus","Cross","Crown of Thorns","Dove","Lamb","Fish","Star of Bethlehem","Manger","Donkey","Ark","Rainbow","Apple","Snake","Angel","Burning Bush"],
+    medium:["Baptism","Last Supper","Pentecost","Ten Commandments","Passover","Triumphal Entry","Gethsemane","Transfiguration","Prodigal Son","Good Samaritan","Feeding 5,000","Walking on Water","Valley of Dry Bones","Walls of Jericho","Samson and Delilah"],
+    hard:["Melchizedek","Theophany","Shekinah Glory","Urim and Thummim","Tabernacle","Ark of the Covenant","The Bronze Serpent","Jacob's Ladder","Ezekiel's Chariot Vision","Aaron's Rod","The Breastplate","Gideon's Fleece","Manna in the Wilderness","Water from the Rock","Balaam's Donkey"]
+  },
+  telestrations:{
+    easy:["Praying hands","Noah's ark","The cross","A fish","A dove","A lamb","A shepherd","An angel","A crown","A star"],
+    medium:["The Last Supper","Walking on water","David and Goliath","Jonah and the whale","The burning bush","Parting the sea","The Good Shepherd","Daniel in the lions den","Elijah and the chariot","Feeding the 5000"],
+    hard:["The Transfiguration","Ezekiel's vision","The Day of Pentecost","The Valley of Dry Bones","Balaam's donkey","The Ark of the Covenant","Gideon's fleece","The Bronze Serpent","Jacob wrestling the angel","John eating the scroll"]
+  },
+  fakeartist:{
+    easy:["Noah's Ark","The Cross","A Fish","A Dove","A Lamb","A Shepherd"],
+    medium:["The Last Supper","Baptism","Crucifixion","The Empty Tomb","Burning Bush"],
+    hard:["The Transfiguration","Ezekiel's Chariot Vision","Ark of the Covenant","Day of Pentecost","Valley of Dry Bones"]
+  }
+};
+
+// ── STATE ──────────────────────────────────────────────────
+let S = {
+  game:'taboo', diff:'easy', playerName:'', isHost:false,
+  roomCode:null, players:{}, scores:{},
+  cardIdx:0, deck:[], usedCards:[],
+  timerInterval:null, timerVal:0,
+  giverIdx:0, judgeIdx:0, round:1,
+  applesSelected:null, applesSubmissions:{},
+  sb:null, channel:null, online:false,
+  apiKey:null,
+  triviaAnswered:false, triviaCorrectIdx:-1,
+  telePhase:0, teleSubmissions:{}, teleBooks:{},
+  fakeWord:null, fakeArtist:null, fakeVotes:{}, fakeTurnIdx:0, fakeDrawings:[],
+  pictWord:null, pictDrawer:null, pictGuessed:false,
+  theme:'light',
+  draw:{} // per-canvas draw state
+};
+
+// ── THEME ──────────────────────────────────────────────────
+function toggleTheme() {
+  S.theme = S.theme === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', S.theme);
+  document.getElementById('theme-btn').textContent = S.theme === 'dark' ? '☀️' : '🌙';
+  localStorage.setItem('bg_theme', S.theme);
+  // Update canvas backgrounds
+  Object.values(S.draw).forEach(d => { if(d.bgColor !== undefined) d.bgColor = S.theme === 'dark' ? '#1a1a1a' : '#ffffff'; });
+}
+
+function initTheme() {
+  const saved = localStorage.getItem('bg_theme');
+  if (saved) { S.theme = saved; document.documentElement.setAttribute('data-theme', saved); document.getElementById('theme-btn').textContent = saved === 'dark' ? '☀️' : '🌙'; }
+}
+
+// ── SUPABASE ───────────────────────────────────────────────
+function openSbModal() { document.getElementById('sbModal').classList.add('open'); }
+function closeSbModal() { document.getElementById('sbModal').classList.remove('open'); }
+
+// ── EMBEDDED CREDENTIALS (baked in so ALL players auto-connect) ──
+// Host: set these once here, redeploy, and everyone gets them automatically.
+// Players who join via room code never need to enter credentials themselves.
+const BAKED = {
+  sbUrl:  localStorage.getItem('bg_sb_url')  || '',
+  sbKey:  localStorage.getItem('bg_sb_key')  || '',
+  apiKey: localStorage.getItem('bg_api_key') || ''
+};
+
+function connectSupabase() {
+  const url = document.getElementById('sb-url').value.trim();
+  const key = document.getElementById('sb-key').value.trim();
+  const ak  = document.getElementById('api-key').value.trim();
+  if (!url || !key) { showToast('Enter URL and key','red'); return; }
+  try {
+    S.sb = supabase.createClient(url, key);
+    if (ak) S.apiKey = ak;
+    // Save so every browser on this device auto-connects
+    localStorage.setItem('bg_sb_url', url);
+    localStorage.setItem('bg_sb_key', key);
+    if (ak) localStorage.setItem('bg_api_key', ak);
+    BAKED.sbUrl = url; BAKED.sbKey = key; if (ak) BAKED.apiKey = ak;
+    S.online = true;
+    updateConnBadge(true);
+    closeSbModal();
+    showToast('Connected! All players will auto-connect via the room. ✦','green');
+  } catch(e) { showToast('Connection failed — check credentials','red'); }
+}
+
+function autoConnect() {
+  // Pre-fill the modal with saved values
+  document.getElementById('sb-url').value = BAKED.sbUrl;
+  document.getElementById('sb-key').value = BAKED.sbKey;
+  document.getElementById('api-key').value = BAKED.apiKey;
+  if (BAKED.apiKey) S.apiKey = BAKED.apiKey;
+  // Auto-connect if we have credentials stored on this device
+  if (BAKED.sbUrl && BAKED.sbKey && window.supabase) {
+    try { S.sb = supabase.createClient(BAKED.sbUrl, BAKED.sbKey); S.online = true; updateConnBadge(true); } catch(e) {}
+  }
+}
+
+// Called by joinRoom — pulls credentials from the room record itself,
+// so guests who never set up credentials still get connected.
+async function connectFromRoom(room) {
+  if (S.online) return; // already connected
+  const creds = room.state?.hostCreds;
+  if (!creds) return;
+  try {
+    S.sb = supabase.createClient(creds.sbUrl, creds.sbKey);
+    if (creds.apiKey) S.apiKey = creds.apiKey;
+    S.online = true;
+    updateConnBadge(true);
+    // Cache locally so future rooms work instantly
+    localStorage.setItem('bg_sb_url', creds.sbUrl);
+    localStorage.setItem('bg_sb_key', creds.sbKey);
+    if (creds.apiKey) localStorage.setItem('bg_api_key', creds.apiKey);
+  } catch(e) { console.warn('Guest connect failed', e); }
+}
+
+function updateConnBadge(online) {
+  const el = document.getElementById('conn-status');
+  if (online) { el.className='conn-badge online'; el.innerHTML='<span class="conn-dot"></span>Supabase Online'; }
+  else { el.className='conn-badge'; el.innerHTML='⚫ Offline'; }
+}
+
+// ── AI GENERATION ──────────────────────────────────────────
+async function generateWithAI(prompt, fallback) {
+  if (!S.apiKey) return fallback;
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':S.apiKey,'anthropic-version':'2023-06-01'},
+      body: JSON.stringify({
+        model:'claude-sonnet-4-20250514', max_tokens:1000,
+        messages:[{role:'user',content: prompt + '\n\nRespond ONLY with valid JSON, no markdown, no explanation.'}]
+      })
+    });
+    const data = await res.json();
+    const text = data.content?.[0]?.text || '';
+    const clean = text.replace(/```json|```/g,'').trim();
+    return JSON.parse(clean);
+  } catch(e) { console.warn('AI gen failed, using fallback', e); return fallback; }
+}
+
+async function generateTabooCards(difficulty) {
+  const prompt = `Generate 20 Bible Taboo cards for ${difficulty} difficulty.
+Each card has a "word" (the Bible word to guess) and "taboo" (array of 5 forbidden words).
+Return JSON array: [{"word":"...","taboo":["...","...","...","...","..."]}]
+For easy: familiar Bible characters and stories. For medium: events and concepts. For hard: theological terms.`;
+  return generateWithAI(prompt, FALLBACK.taboo[difficulty]);
+}
+
+async function generateTriviaCards(difficulty) {
+  const prompt = `Generate 20 Bible trivia questions for ${difficulty} difficulty.
+Each has "q" (question) and "a" (answer, 1-2 sentences max).
+Return JSON array: [{"q":"...","a":"..."}]
+For easy: basic Bible stories. For medium: historical facts. For hard: theology and lesser-known facts.`;
+  return generateWithAI(prompt, FALLBACK.trivia[difficulty]);
+}
+
+async function generateGestureCards(difficulty) {
+  const prompt = `Generate 20 Bible Gestures/Charades cards for ${difficulty} difficulty.
+Each has "word" (what to act out), "cat" (category: Action/Story/Miracle/Vision/Prophecy), "hint" (a one-line hint).
+Return JSON array: [{"word":"...","cat":"...","hint":"..."}]`;
+  return generateWithAI(prompt, FALLBACK.gestures[difficulty]);
+}
+
+async function generatePictionaryWords(difficulty) {
+  const prompt = `Generate 20 Bible Pictionary words/phrases for ${difficulty} difficulty.
+Easy: simple people/objects. Medium: scenes/events. Hard: abstract/theological.
+Return JSON array of strings: ["word1","word2",...]`;
+  return generateWithAI(prompt, FALLBACK.pictionary[difficulty]);
+}
+
+async function generateTelePrompts(difficulty) {
+  const prompt = `Generate 15 Bible Telestrations prompts for ${difficulty} difficulty — things that can be drawn.
+Short phrases, drawable scenes. Easy: simple objects. Medium: Bible scenes. Hard: symbolic/theological.
+Return JSON array of strings: ["prompt1","prompt2",...]`;
+  return generateWithAI(prompt, FALLBACK.telestrations[difficulty]);
+}
+
+async function generateFakeArtistWords(difficulty) {
+  const prompt = `Generate 10 Bible Fake Artist words/themes for ${difficulty} difficulty — must be drawable Bible subjects.
+Return JSON array of strings: ["word1","word2",...]`;
+  return generateWithAI(prompt, FALLBACK.fakeartist[difficulty]);
+}
+
+async function generateApplesCards(difficulty) {
+  const prompt = `Generate Apples to Apples Bible edition cards for ${difficulty} difficulty.
+Return JSON: {"green":["adjective1",...],"red":["Bible event/person1",...]}
+Green cards (adjectives/descriptors, 25 items): single words or short phrases like Brave, Faithful, Mysterious, Redemptive, Unexpected.
+Red cards (Bible subjects, 60 items): specific Bible people, events, miracles, parables, stories — varied and unique. No repeats.`;
+  return generateWithAI(prompt, FALLBACK.apples[difficulty]);
+}
+
+// ── CARD FLIP ──────────────────────────────────────────────
+function flipCard(sceneId) {
+  document.getElementById(sceneId).classList.toggle('flipped');
+}
+function flipTabooCard() { flipCard('taboo-card-scene'); }
+function flipGreenCard() { flipCard('apples-green-scene'); }
+function flipTriviaCard() { flipCard('trivia-card-scene'); }
+
+// ── GAME SELECTION ─────────────────────────────────────────
+function selectGame(g) {
+  S.game = g;
+  document.querySelectorAll('.game-tile').forEach(t => t.classList.remove('selected'));
+  document.getElementById('tile-'+g).classList.add('selected');
+}
+
+function selectDiff(d) {
+  S.diff = d;
+  ['easy','medium','hard'].forEach(x => {
+    const btn = document.getElementById('diff-'+x);
+    btn.className = 'diff-btn' + (x===d ? ' sel-'+x : '');
+  });
+}
+
+// ── PLAYER / ROOM ──────────────────────────────────────────
+function getName() {
+  const n = document.getElementById('player-name').value.trim();
+  if (!n) { showToast('Enter your name first!','red'); return null; }
+  S.playerName = n; return n;
+}
+
+function genCode() {
+  const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return Array.from({length:5},()=>c[Math.floor(Math.random()*c.length)]).join('');
+}
+
+function showJoin() {
+  const s = document.getElementById('join-section');
+  s.style.display = s.style.display==='none' ? 'block' : 'none';
+}
+
+async function startSolo() {
+  if (!getName()) return;
+  S.isHost=true; S.roomCode=null;
+  S.players={[S.playerName]:{name:S.playerName,score:0}};
+  S.scores={[S.playerName]:0};
+  await launchGame();
+}
+
+async function hostRoom() {
+  if (!getName()) return;
+  S.isHost=true; S.roomCode=genCode();
+  S.players={[S.playerName]:{name:S.playerName,score:0}};
+  S.scores={[S.playerName]:0};
+  if (S.online) {
+    // Embed host credentials in the room so guests auto-connect
+    const hostCreds = { sbUrl:BAKED.sbUrl, sbKey:BAKED.sbKey, apiKey:BAKED.apiKey };
+    await S.sb.from('bible_rooms').upsert({
+      code:S.roomCode, host:S.playerName, game:S.game, difficulty:S.diff,
+      state:{phase:'lobby',scores:S.scores,cardIdx:0,usedCards:[],hostCreds},
+      players:S.players, updated_at:new Date().toISOString()
+    },{onConflict:'code'});
+    subRoom();
+  }
+  showLobby();
+}
+
+async function joinRoom() {
+  if (!getName()) return;
+  const code = document.getElementById('room-code-input').value.trim().toUpperCase();
+  if (code.length!==5) { showToast('Enter 5-letter code','red'); return; }
+  S.roomCode=code; S.isHost=false;
+
+  // If guest has no credentials yet, we need to try connecting first with whatever
+  // might be cached, then pull credentials from the room record itself.
+  // Step 1: If we have no supabase at all, try fetching the room via a temporary
+  //         client built from the room join URL pattern.
+  //         The simplest approach: always attempt to init from localStorage first.
+  if (!S.online) autoConnect();
+
+  if (S.online) {
+    const {data,error} = await S.sb.from('bible_rooms').select().eq('code',code).single();
+    if (error||!data) { showToast('Room not found! Make sure you connected Supabase first.','red'); return; }
+    // Pull host credentials so guest gets AI + realtime too
+    await connectFromRoom(data);
+    S.game=data.game; S.diff=data.difficulty;
+    const pl = data.players||{};
+    pl[S.playerName]={name:S.playerName,score:0,joinedAt:new Date().toISOString()};
+    S.players=pl; S.scores=data.state?.scores||{};
+    S.scores[S.playerName]=S.scores[S.playerName]||0;
+    await S.sb.from('bible_rooms').update({players:pl,updated_at:new Date().toISOString()}).eq('code',code);
+    subRoom();
+  } else {
+    showToast('No connection. Ask the host for their room URL or enter credentials above.','red');
+    S.players={[S.playerName]:{name:S.playerName,score:0}};
+    S.scores={[S.playerName]:0};
+  }
+  showLobby();
+}
+
+function subRoom() {
+  if (!S.sb||!S.roomCode) return;
+  if (S.channel) S.sb.removeChannel(S.channel);
+  S.channel = S.sb.channel(`room:${S.roomCode}`)
+    .on('postgres_changes',{event:'*',schema:'public',table:'bible_rooms',filter:`code=eq.${S.roomCode}`},
+      p => onRoomUpdate(p.new))
+    .subscribe(s => {
+      document.getElementById('sync-status').textContent = s==='SUBSCRIBED' ? 'Live sync active' : 'Connecting...';
+    });
+  // Broadcast channel for drawing
+  S.drawChannel = S.sb.channel(`draw:${S.roomCode}`)
+    .on('broadcast',{event:'stroke'}, p => onRemoteStroke(p.payload))
+    .on('broadcast',{event:'clear'},  p => onRemoteClear(p.payload))
+    .on('broadcast',{event:'undo'},   p => onRemoteUndo(p.payload))
+    .subscribe();
+}
+
+function onRoomUpdate(room) {
+  if (!room) return;
+  S.players = room.players||S.players;
+  const gs = room.state||{};
+  if (gs.scores) S.scores=gs.scores;
+  if (document.getElementById('screen-lobby').classList.contains('active')) updateLobbyUI();
+  if (!S.isHost && gs.phase && gs.phase!=='lobby') syncStateFromHost(gs);
+}
+
+function syncStateFromHost(gs) {
+  S.cardIdx=gs.cardIdx??S.cardIdx;
+  S.scores=gs.scores||S.scores;
+  S.giverIdx=gs.giverIdx??S.giverIdx;
+  S.judgeIdx=gs.judgeIdx??S.judgeIdx;
+  S.applesSubmissions=gs.applesSubmissions||S.applesSubmissions;
+  // Restore apples hand state
+  if (gs.applesHands)     S.applesHands     = gs.applesHands;
+  if (gs.applesUsedCards) S.applesUsedCards = gs.applesUsedCards;
+  if (gs.applesPoolIdx !== undefined) S.applesPoolIdx = gs.applesPoolIdx;
+  S.telePhase=gs.telePhase??S.telePhase;
+  S.teleSubmissions=gs.teleSubmissions||S.teleSubmissions;
+  S.fakeTurnIdx=gs.fakeTurnIdx??S.fakeTurnIdx;
+  S.fakeVotes=gs.fakeVotes||S.fakeVotes;
+  S.deck=gs.deck||S.deck;
+
+  if (gs.phase==='playing') {
+    if (gs.screen) showScreen(gs.screen);
+    refreshCurrentGame(gs);
+  }
+  if (gs.phase==='gameover') showGameOver();
+
+  // Apples judge sync
+  if (gs.applesSubmissions) {
+    const pnames=Object.keys(S.players);
+    const judge=pnames[S.judgeIdx%pnames.length];
+    if (judge===S.playerName && document.getElementById('screen-apples').classList.contains('active')) {
+      renderJudgeCards();
+    }
+  }
+}
+
+function refreshCurrentGame(gs) {
+  switch(S.game) {
+    case 'taboo': renderTaboo(); break;
+    case 'trivia': renderTrivia(); break;
+    case 'gestures': renderGestures(); break;
+    case 'apples': renderApples(); break;
+    case 'pictionary': updatePictView(gs); break;
+    case 'telestrations': updateTeleView(gs); break;
+    case 'fakeartist': updateFakeView(gs); break;
+  }
+}
+
+async function pushState(patch) {
+  if (!S.online||!S.sb||!S.roomCode) return;
+  const gs = {
+    phase:'playing', game:S.game, screen:'screen-'+S.game,
+    cardIdx:S.cardIdx, scores:S.scores, usedCards:S.usedCards,
+    giverIdx:S.giverIdx, judgeIdx:S.judgeIdx,
+    applesSubmissions:S.applesSubmissions,
+    telePhase:S.telePhase, teleSubmissions:S.teleSubmissions, teleBooks:S.teleBooks,
+    fakeTurnIdx:S.fakeTurnIdx, fakeVotes:S.fakeVotes,
+    deck:S.deck, ...patch
+  };
+  await S.sb.from('bible_rooms').update({state:gs,updated_at:new Date().toISOString()}).eq('code',S.roomCode);
+}
+
+// ── LOBBY ──────────────────────────────────────────────────
+function showLobby() {
+  showScreen('lobby');
+  document.getElementById('lobby-code').textContent = S.roomCode||'LOCAL';
+  const names={taboo:'🚫 Bible Taboo',apples:'🍎 Apples to Apples',trivia:'❓ Bible Trivia',
+    gestures:'🤸 Bible Gestures',telestrations:'✏️ Bible Telestrations',
+    fakeartist:'🎨 Fake Artist',pictionary:'🖼 Bible Pictionary'};
+  document.getElementById('lobby-game').textContent = names[S.game];
+  const dnames={easy:'🌿 Easy',medium:'🔥 Medium',hard:'⚔️ Hard'};
+  document.getElementById('lobby-diff').textContent = dnames[S.diff];
+  if (!S.isHost) { document.getElementById('start-btn').style.display='none'; document.getElementById('lobby-hint').textContent='Waiting for host...'; }
+  else { document.getElementById('start-btn').style.display='block'; document.getElementById('lobby-hint').textContent='Start when everyone is ready!'; }
+  document.getElementById('sync-status').textContent = S.online ? 'Live sync active' : 'Offline mode';
+  updateLobbyUI();
+}
+
+function updateLobbyUI() {
+  const pl=Object.values(S.players);
+  document.getElementById('p-count').textContent=pl.length;
+  document.getElementById('player-list').innerHTML=pl.map(p=>`
+    <span class="player-chip">${p.name===S.playerName?'👤':'🙂'} ${p.name}${p.name===S.playerName&&S.isHost?' ⭐':''}</span>`).join('');
+}
+
+// ── GAME LAUNCH ────────────────────────────────────────────
+async function startGame() { await launchGame(); }
+
+async function launchGame() {
+  S.cardIdx=0; S.usedCards=[]; S.giverIdx=0; S.judgeIdx=0; S.round=1;
+  S.applesSubmissions={}; S.applesSelected=null; S.applesSelectedIdx=-1;
+  S.applesHands={}; S.applesUsedCards={}; S.applesRedPool=[]; S.applesPoolIdx=0;
+  S.telePhase=0; S.teleSubmissions={}; S.teleBooks={};
+  S.fakeVotes={}; S.fakeTurnIdx=0;
+  Object.keys(S.players).forEach(n=>{ if(!S.scores[n]) S.scores[n]=0; });
+
+  showScreen(S.game);
+
+  // Show loading for AI
+  const gameEl = document.getElementById('screen-'+S.game);
+  const loader = document.createElement('div');
+  loader.className='ai-loading'; loader.id='ai-loader';
+  loader.innerHTML=`<div class="ai-spinner"></div><div class="ai-loading-text">✦ Generating ${S.apiKey?'AI-powered':'fallback'} content...</div>`;
+  gameEl.insertBefore(loader, gameEl.firstChild);
+
+  try {
+    await loadDeck();
+  } finally {
+    const l=document.getElementById('ai-loader');
+    if(l)l.remove();
+  }
+
+  initGameScreen();
+  await pushState({phase:'playing',screen:'screen-'+S.game,deck:S.deck});
+}
+
+async function loadDeck() {
+  switch(S.game) {
+    case 'taboo':
+      S.deck = [...(await generateTabooCards(S.diff))];
+      break;
+    case 'trivia':
+      S.deck = [...(await generateTriviaCards(S.diff))];
+      break;
+    case 'gestures':
+      S.deck = [...(await generateGestureCards(S.diff))];
+      break;
+    case 'apples':
+      S.applesData = await generateApplesCards(S.diff);
+      S.deck = [...(S.applesData.green||FALLBACK.apples[S.diff].green)];
+      break;
+    case 'pictionary':
+      const pw = await generatePictionaryWords(S.diff);
+      S.deck = Array.isArray(pw) ? pw : [...(FALLBACK.pictionary[S.diff])];
+      break;
+    case 'telestrations':
+      const tp = await generateTelePrompts(S.diff);
+      S.deck = Array.isArray(tp) ? tp : [...(FALLBACK.telestrations[S.diff])];
+      break;
+    case 'fakeartist':
+      const fw = await generateFakeArtistWords(S.diff);
+      S.deck = Array.isArray(fw) ? fw : [...(FALLBACK.fakeartist[S.diff])];
+      break;
+  }
+  shuffle(S.deck);
+}
+
+function initGameScreen() {
+  switch(S.game) {
+    case 'taboo': renderTaboo(); break;
+    case 'trivia': renderTrivia(); break;
+    case 'gestures': renderGestures(); break;
+    case 'apples': renderApples(); break;
+    case 'pictionary': initPictionary(); break;
+    case 'telestrations': initTelestrations(); break;
+    case 'fakeartist': initFakeArtist(); break;
+  }
+}
+
+// ── SCORES ─────────────────────────────────────────────────
+function renderScores(id) {
+  const el=document.getElementById(id); if(!el)return;
+  const sorted=Object.entries(S.scores).sort((a,b)=>b[1]-a[1]);
+  el.innerHTML=sorted.map(([n,p],i)=>`
+    <div class="score-row">
+      <span style="font-weight:600">${i===0?'👑 ':i===1?'🥈 ':i===2?'🥉 ':'  '}${n}</span>
+      <span class="score-pts">${p}</span>
+    </div>`).join('');
+}
+
+// ── TIMER ──────────────────────────────────────────────────
+function startTimer(elId, seconds, onEnd) {
+  clearInterval(S.timerInterval);
+  S.timerVal = seconds;
+  const el = document.getElementById(elId);
+  if (el) { el.textContent=seconds; el.classList.remove('urgent'); }
+  S.timerInterval = setInterval(()=>{
+    S.timerVal--;
+    if (el) { el.textContent=S.timerVal; el.classList.toggle('urgent',S.timerVal<=10); }
+    if (S.timerVal<=0) { clearInterval(S.timerInterval); S.timerInterval=null; if(onEnd)onEnd(); }
+  }, 1000);
+}
+
+function clearTimer() { clearInterval(S.timerInterval); S.timerInterval=null; }
+
+// ── UTILS ──────────────────────────────────────────────────
+function shuffle(a) { for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const el=document.getElementById('screen-'+name);
+  if(el)el.classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function goHome() {
+  clearTimer();
+  if (S.channel&&S.sb) S.sb.removeChannel(S.channel);
+  if (S.drawChannel&&S.sb) S.sb.removeChannel(S.drawChannel);
+  showScreen('home');
+}
+function confirmBack() { if(confirm('Leave the game?'))goHome(); }
+
+let toastTimeout;
+function showToast(msg, type='') {
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.className=`toast ${type} show`;
+  clearTimeout(toastTimeout);
+  toastTimeout=setTimeout(()=>el.classList.remove('show'),2800);
+}
+
+function showGameOver() {
+  clearTimer();
+  showScreen('gameover');
+  const sorted=Object.entries(S.scores).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('winner-text').textContent=
+    sorted.length>1?`🏆 ${sorted[0][0]} wins with ${sorted[0][1]} points!`:`You scored ${sorted[0]?.[1]||0} points!`;
+  document.getElementById('final-scores').innerHTML=sorted.map(([n,p],i)=>`
+    <div class="score-row" style="${i===0?'border-color:var(--gold);background:var(--gold-dim)':''}">
+      <span style="font-weight:600">${['🥇','🥈','🥉'][i]||'  '} ${n}</span>
+      <span class="score-pts">${p} pts</span>
+    </div>`).join('');
+  if (S.online&&S.sb&&S.roomCode) pushState({phase:'gameover'});
+}
+
+async function playAgain() {
+  Object.keys(S.players).forEach(n=>S.scores[n]=0);
+  await launchGame();
+}
+
+// ── ROOM CODE INPUT ────────────────────────────────────────
+document.getElementById('room-code-input').addEventListener('input',function(){this.value=this.value.toUpperCase();});
+
+// ═══════════════════════════════════════════════════════════
+// BIBLE TABOO
+// ═══════════════════════════════════════════════════════════
+function renderTaboo() {
+  const card = S.deck[S.cardIdx % S.deck.length];
+  if (!card) return;
+  document.getElementById('taboo-word').textContent = card.word;
+  document.getElementById('taboo-prog').textContent = `${S.cardIdx+1}/${S.deck.length}`;
+  const fw = document.getElementById('taboo-forbidden');
+  fw.innerHTML = card.taboo.map(w=>`<div class="taboo-word-item">🚫 ${w}</div>`).join('');
+  // Reset flip
+  document.getElementById('taboo-card-scene').classList.remove('flipped');
+  const pnames = Object.keys(S.players);
+  const giver = pnames[S.giverIdx%pnames.length];
+  const isGiver = giver===S.playerName;
+  document.getElementById('taboo-giver').style.display = isGiver?'block':'none';
+  document.getElementById('taboo-guesser').style.display = isGiver?'none':'block';
+  renderScores('taboo-scores');
+  if (!S.timerInterval) {
+    const secs = {easy:75,medium:60,hard:45}[S.diff];
+    startTimer('taboo-timer', secs, nextTabooTurn);
+  }
+}
+
+function tabooCorrect() {
+  const pnames=Object.keys(S.players);
+  const giver=pnames[S.giverIdx%pnames.length];
+  S.scores[giver]=(S.scores[giver]||0)+1;
+  S.cardIdx++; clearTimer();
+  if(S.cardIdx>=S.deck.length){showGameOver();return;}
+  showToast('+1! ✦','green');
+  pushState({cardIdx:S.cardIdx,scores:S.scores});
+  renderTaboo();
+}
+function tabooTaboo() {
+  const pnames=Object.keys(S.players);
+  const giver=pnames[S.giverIdx%pnames.length];
+  S.scores[giver]=Math.max(0,(S.scores[giver]||0)-1);
+  showToast('Taboo! −1 😬','red');
+  pushState({scores:S.scores}); renderScores('taboo-scores');
+}
+function tabooSkip() {
+  S.cardIdx++; clearTimer();
+  if(S.cardIdx>=S.deck.length){showGameOver();return;}
+  pushState({cardIdx:S.cardIdx}); renderTaboo();
+}
+function nextTabooTurn() {
+  S.giverIdx++; clearTimer();
+  showToast('Time\'s up! Next player!','gold');
+  pushState({giverIdx:S.giverIdx});
+  setTimeout(()=>{ if(S.cardIdx<S.deck.length)renderTaboo(); },1400);
+}
+
+// ═══════════════════════════════════════════════════════════
+// BIBLE TRIVIA
+// ═══════════════════════════════════════════════════════════
+function renderTrivia() {
+  S.triviaAnswered = false;
+  const card = S.deck[S.cardIdx % S.deck.length];
+  if (!card) return;
+  document.getElementById('trivia-q').textContent = card.q;
+  document.getElementById('trivia-prog').textContent = `${S.cardIdx+1}/${S.deck.length}`;
+  document.getElementById('trivia-reveal').style.display = 'none';
+  document.getElementById('trivia-card-scene').classList.remove('flipped');
+
+  const all=[...S.deck]; shuffle(all);
+  const wrong=all.filter(c=>c.a!==card.a).slice(0,3).map(c=>c.a);
+  const opts=[card.a,...wrong]; shuffle(opts);
+  S.triviaCorrectIdx=opts.indexOf(card.a);
+
+  const letters=['A','B','C','D'];
+  document.getElementById('trivia-options').innerHTML=opts.map((o,i)=>`
+    <button onclick="checkTrivia(${i})" id="topt-${i}"
+      style="width:100%;padding:12px 16px;border:1.5px solid var(--border);border-radius:11px;
+      background:var(--surface);text-align:left;font-family:'DM Sans',sans-serif;
+      font-size:14px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:10px;
+      margin-bottom:9px;color:var(--ink);transition:all 0.18s;">
+      <span style="width:28px;height:28px;border-radius:7px;background:var(--surface2);
+        display:inline-flex;align-items:center;justify-content:center;font-weight:700;
+        font-size:12px;flex-shrink:0;border:1.5px solid var(--border)">${letters[i]}</span>
+      <span>${o}</span>
+    </button>`).join('');
+
+  renderScores('trivia-scores');
+  const secs={easy:45,medium:30,hard:20}[S.diff];
+  startTimer('trivia-timer', secs, ()=>revealTrivia(-1));
+}
+
+function checkTrivia(idx) {
+  if(S.triviaAnswered)return;
+  S.triviaAnswered=true; clearTimer();
+  revealTrivia(idx);
+}
+function triviaSkip() {
+  if(S.triviaAnswered)return;
+  S.triviaAnswered=true; clearTimer();
+  showToast('Question skipped','gold');
+  S.cardIdx++;
+  if(S.cardIdx>=S.deck.length){showGameOver();return;}
+  pushState({cardIdx:S.cardIdx});
+  setTimeout(()=>renderTrivia(),400);
+}
+function revealTrivia(sel) {
+  const correct=S.triviaCorrectIdx;
+  const card=S.deck[S.cardIdx%S.deck.length];
+  for(let i=0;i<4;i++){
+    const btn=document.getElementById('topt-'+i);
+    if(!btn)continue;
+    btn.onclick=null;
+    if(i===correct){btn.style.borderColor='var(--sage)';btn.style.background='var(--sage-dim)';btn.style.color='var(--sage)';}
+    else if(i===sel&&sel!==correct){btn.style.borderColor='var(--rust)';btn.style.background='var(--rust-dim)';btn.style.color='var(--rust)';}
+  }
+  if(sel===correct){S.scores[S.playerName]=(S.scores[S.playerName]||0)+1;showToast('Correct! +1 ✦','green');pushState({scores:S.scores});}
+  else if(sel===-1){showToast('Time\'s up!','red');}
+  else{showToast('Wrong 😬','red');}
+  document.getElementById('trivia-answer').textContent=card.a;
+  document.getElementById('trivia-reveal').style.display='block';
+  renderScores('trivia-scores');
+  setTimeout(()=>{S.cardIdx++;if(S.cardIdx>=S.deck.length){showGameOver();return;}pushState({cardIdx:S.cardIdx,scores:S.scores});renderTrivia();},2600);
+}
+
+// ═══════════════════════════════════════════════════════════
+// BIBLE GESTURES
+// ═══════════════════════════════════════════════════════════
+function renderGestures() {
+  const card=S.deck[S.cardIdx%S.deck.length]; if(!card)return;
+  const pnames=Object.keys(S.players);
+  const actor=pnames[S.giverIdx%pnames.length];
+  const isActor=actor===S.playerName;
+  document.getElementById('gestures-prog').textContent=`${S.cardIdx+1}/${S.deck.length}`;
+  document.getElementById('gestures-actor').style.display=isActor?'block':'none';
+  document.getElementById('gestures-guesser').style.display=isActor?'none':'block';
+  if(isActor){
+    document.getElementById('gestures-cat').textContent=card.cat||card.category||'';
+    document.getElementById('gestures-word').textContent=card.word;
+    document.getElementById('gestures-hint').textContent=`💡 ${card.hint||''}`;
+  }
+  renderScores('gestures-scores');
+  if(!S.timerInterval){
+    const secs={easy:120,medium:90,hard:60}[S.diff];
+    startTimer('gestures-timer',secs,nextGesturesTurn);
+  }
+}
+function gesturesGot(){
+  const pnames=Object.keys(S.players);
+  const actor=pnames[S.giverIdx%pnames.length];
+  S.scores[actor]=(S.scores[actor]||0)+1;
+  S.cardIdx++;clearTimer();
+  if(S.cardIdx>=S.deck.length){showGameOver();return;}
+  showToast(`${actor} +1! 🎭`,'green');
+  pushState({cardIdx:S.cardIdx,scores:S.scores}); renderGestures();
+}
+function gesturesSkip(){S.cardIdx++;clearTimer();if(S.cardIdx>=S.deck.length){showGameOver();return;}pushState({cardIdx:S.cardIdx});renderGestures();}
+function nextGesturesTurn(){S.giverIdx++;clearTimer();showToast('Time\'s up! Next actor!','gold');pushState({giverIdx:S.giverIdx});setTimeout(()=>{ if(S.cardIdx<S.deck.length)renderGestures();},1400);}
+
+// ═══════════════════════════════════════════════════════════
+// APPLES TO APPLES — 7-card hand, no duplicates, replenish on play
+// ═══════════════════════════════════════════════════════════
+
+function initApplesHands() {
+  const pnames = Object.keys(S.players);
+  S.applesHands     = {};
+  S.applesUsedCards = {};
+  // Build a big pool: AI-generated or fallback
+  const pool = [...(S.applesData?.red || FALLBACK.apples[S.diff].red)];
+  // Pad pool if too small (duplicate and shuffle)
+  while (pool.length < pnames.length * 14) pool.push(...pool);
+  shuffle(pool);
+  S.applesRedPool = pool;
+  S.applesPoolIdx = 0;
+  // Deal 7 unique cards to each player
+  pnames.forEach(p => {
+    S.applesHands[p]     = [];
+    S.applesUsedCards[p] = [];
+    for (let i = 0; i < 7; i++) {
+      S.applesHands[p].push(pool[S.applesPoolIdx % pool.length]);
+      S.applesPoolIdx++;
+    }
+  });
+}
+
+function drawNewCard(playerName) {
+  const used  = new Set(S.applesUsedCards[playerName] || []);
+  const pool  = S.applesRedPool || [];
+  let card    = null;
+  let tries   = 0;
+  const start = S.applesPoolIdx || 0;
+  while (tries < pool.length) {
+    const candidate = pool[(start + tries) % pool.length];
+    if (!used.has(candidate)) { card = candidate; S.applesPoolIdx = (start + tries + 1) % pool.length; break; }
+    tries++;
+  }
+  if (!card) card = pool[Math.floor(Math.random() * pool.length)];
+  return card;
+}
+
+function renderApples() {
+  if (!S.applesHands || Object.keys(S.applesHands).length === 0) initApplesHands();
+  const greens = S.applesData?.green || FALLBACK.apples[S.diff].green;
+  const gw     = greens[S.cardIdx % greens.length];
+  const fc     = document.getElementById('apples-green-flip');
+  if (fc) fc.classList.remove('flipped');
+  document.getElementById('apples-green-word').textContent = gw;
+  document.getElementById('apples-round').textContent = `Round ${S.round}`;
+  const pnames  = Object.keys(S.players);
+  const judge   = pnames[S.judgeIdx % pnames.length];
+  const isJudge = judge === S.playerName;
+  document.getElementById('apples-player-view').style.display = isJudge ? 'none' : 'block';
+  document.getElementById('apples-judge-view').style.display  = isJudge ? 'block' : 'none';
+  S.applesSelected = null; S.applesSelectedIdx = -1;
+  if (!isJudge) renderMyHand();
+  else renderJudgeCards();
+  renderScores('apples-scores');
+}
+
+function renderMyHand(submittedIdx = -1) {
+  const hand = S.applesHands?.[S.playerName] || [];
+  const btn  = document.getElementById('apples-submit');
+  if (btn) { btn.disabled = submittedIdx >= 0; btn.textContent = submittedIdx >= 0 ? 'Waiting for judge…' : 'Submit Card'; }
+  document.getElementById('apples-red-cards').innerHTML = hand.map((c, i) => `
+    <div class="apple-red-card ${i===submittedIdx?'selected':''}"
+      style="${i===submittedIdx?'opacity:0.5;pointer-events:none':''}"
+      onclick="selectRedCard(${i},this)" id="arc-${i}" data-card="${c.replace(/"/g,'&quot;')}">
+      <div style="font-size:9px;color:rgba(255,255,255,0.55);letter-spacing:2px;margin-bottom:5px;font-weight:600">
+        ${i===submittedIdx?'SUBMITTED ✓':'YOUR CARD'}
+      </div>
+      <div style="font-family:'Playfair Display',serif;font-size:15px;font-weight:700;color:#fff;line-height:1.3">${c}</div>
+    </div>`).join('');
+}
+
+function selectRedCard(i, el) {
+  document.querySelectorAll('.apple-red-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  S.applesSelected    = el.dataset.card;
+  S.applesSelectedIdx = i;
+  const btn = document.getElementById('apples-submit');
+  if (btn) btn.disabled = false;
+}
+
+async function applesSubmit() {
+  if (!S.applesSelected) return;
+  const card = S.applesSelected;
+  const idx  = S.applesSelectedIdx;
+  if (!S.applesUsedCards[S.playerName]) S.applesUsedCards[S.playerName] = [];
+  S.applesUsedCards[S.playerName].push(card);
+  // Draw replacement immediately
+  const newCard = drawNewCard(S.playerName);
+  if (S.applesHands[S.playerName]) S.applesHands[S.playerName][idx] = newCard;
+  S.applesSubmissions[S.playerName] = card;
+  showToast('Card submitted! 🍎', 'green');
+  renderMyHand(idx);
+  await pushState({applesSubmissions:S.applesSubmissions, applesHands:S.applesHands,
+    applesUsedCards:S.applesUsedCards, applesPoolIdx:S.applesPoolIdx});
+  // If I am also the judge (solo), show the judge view
+  const pnames = Object.keys(S.players);
+  if (pnames[S.judgeIdx % pnames.length] === S.playerName) renderJudgeCards();
+}
+
+function renderJudgeCards() {
+  const subs = Object.entries(S.applesSubmissions);
+  if (!subs.length) {
+    document.getElementById('apples-submissions').innerHTML =
+      '<div style="color:var(--ink3);font-size:13px;text-align:center;padding:20px">Waiting for players to submit…</div>';
+    document.getElementById('apples-judge-btn').style.display = 'none';
+    return;
+  }
+  document.getElementById('apples-submissions').innerHTML = subs.map(([pl, card]) => `
+    <div class="apple-red-card" onclick="judgeSelect('${pl}',this)" id="jc-${pl}" data-player="${pl}">
+      <div style="font-family:'Playfair Display',serif;font-size:15px;font-weight:700;color:#fff;line-height:1.3">${card}</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.55);margin-top:6px">— ${pl}</div>
+    </div>`).join('');
+  document.getElementById('apples-judge-btn').style.display = 'block';
+}
+
+function judgeSelect(pl, el) {
+  document.querySelectorAll('#apples-submissions .apple-red-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+async function applesPickWinner() {
+  const sel = document.querySelector('#apples-submissions .apple-red-card.selected');
+  if (!sel) { showToast('Tap a card first!','gold'); return; }
+  const winner = sel.dataset.player;
+  S.scores[winner] = (S.scores[winner] || 0) + 1;
+  showToast(`${winner}'s card wins! 🏆`,'green');
+  S.cardIdx++; S.round++; S.judgeIdx++; S.applesSubmissions = {};
+  const greenLen = (S.applesData?.green || FALLBACK.apples[S.diff].green).length;
+  if (S.cardIdx >= greenLen) { showGameOver(); return; }
+  await pushState({cardIdx:S.cardIdx,judgeIdx:S.judgeIdx,scores:S.scores,applesSubmissions:{}});
+  setTimeout(() => renderApples(), 1400);
+}
+
+function applesSkip() {
+  S.cardIdx++; S.judgeIdx++; S.applesSubmissions = {};
+  const greenLen = (S.applesData?.green || FALLBACK.apples[S.diff].green).length;
+  if (S.cardIdx >= greenLen) { showGameOver(); return; }
+  showToast('Round skipped','gold');
+  pushState({cardIdx:S.cardIdx,judgeIdx:S.judgeIdx,applesSubmissions:{}});
+  renderApples();
+}
+// ═══════════════════════════════════════════════════════════
+// DRAWING ENGINE (shared across Telestrations, Fake Artist, Pictionary)
+// ═══════════════════════════════════════════════════════════
+const COLORS=['#1a1208','#c13030','#2d8048','#1f6b6b','#4a3570','#c9933a','#f0c96a','#ffffff','#888888','#4682B4','#FF69B4','#8B4513'];
+
+const BRUSHES = {
+  pen: { name:'Pen', icon:'🖊', draw(ctx,x,y,px,py,size,color){ ctx.globalAlpha=1; ctx.lineWidth=size; ctx.strokeStyle=color; ctx.lineCap='round'; ctx.lineJoin='round'; ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(x,y); ctx.stroke(); } },
+  marker:{ name:'Marker', icon:'🖌', draw(ctx,x,y,px,py,size,color){ ctx.globalAlpha=0.7; ctx.lineWidth=size*2.5; ctx.strokeStyle=color; ctx.lineCap='square'; ctx.lineJoin='miter'; ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(x,y); ctx.stroke(); ctx.globalAlpha=1; } },
+  chalk: { name:'Chalk', icon:'✏️', draw(ctx,x,y,px,py,size,color){ ctx.globalAlpha=0.6+Math.random()*0.3; ctx.lineWidth=size*1.5; ctx.strokeStyle=color; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(px+Math.random()*2-1,py+Math.random()*2-1); ctx.lineTo(x+Math.random()*2-1,y+Math.random()*2-1); ctx.stroke(); ctx.globalAlpha=1; } },
+  spray: { name:'Spray', icon:'💨', draw(ctx,x,y,px,py,size,color){ ctx.globalAlpha=0.15; ctx.fillStyle=color; for(let i=0;i<12;i++){ const r=Math.random()*size*3; const a=Math.random()*Math.PI*2; ctx.beginPath(); ctx.arc(x+r*Math.cos(a),y+r*Math.sin(a),Math.random()*2+0.5,0,Math.PI*2); ctx.fill(); } ctx.globalAlpha=1; } },
+  watercolor:{ name:'Water', icon:'🎨', draw(ctx,x,y,px,py,size,color){ ctx.globalAlpha=0.15+Math.random()*0.1; const r=size*2+Math.random()*size; const grd=ctx.createRadialGradient(x,y,0,x,y,r); grd.addColorStop(0,color); grd.addColorStop(1,'transparent'); ctx.fillStyle=grd; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1; } },
+  eraser:{ name:'Eraser', icon:'⬜', draw(ctx,x,y,px,py,size,color){ ctx.globalCompositeOperation='destination-out'; ctx.globalAlpha=1; ctx.lineWidth=size*3; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(x,y); ctx.stroke(); ctx.globalCompositeOperation='source-over'; } }
+};
+
+function initCanvas(prefix, wrapperId) {
+  const wrapper = document.getElementById(wrapperId);
+  const canvas = document.getElementById(prefix+'-canvas');
+  if (!canvas || !wrapper) return;
+
+  // Size canvas
+  const resize = () => {
+    const w = wrapper.clientWidth;
+    const h = wrapper.clientHeight;
+    // Save image data before resize
+    const imageData = canvas.width>0 ? canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height) : null;
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = S.theme==='dark' ? '#1a1a1a' : '#ffffff';
+    ctx.fillRect(0,0,w,h);
+    if (imageData) ctx.putImageData(imageData,0,0);
+  };
+  resize();
+  new ResizeObserver(resize).observe(wrapper);
+
+  // Init draw state
+  S.draw[prefix] = {
+    painting:false, px:0, py:0,
+    brush:'pen', color:COLORS[0], size:5, erasing:false,
+    strokes:[],      // local undo stack [{cmd,data}]
+    bgColor: S.theme==='dark'?'#1a1a1a':'#ffffff'
+  };
+
+  // Build toolbar
+  buildBrushRow(prefix);
+  buildColorRow(prefix);
+
+  // Events
+  const getPos = (e,c) => {
+    const r = c.getBoundingClientRect();
+    const touch = e.touches ? e.touches[0] : e;
+    return { x: (touch.clientX-r.left)*(c.width/r.width), y: (touch.clientY-r.top)*(c.height/r.height) };
+  };
+
+  const start = (e) => {
+    e.preventDefault();
+    const d=S.draw[prefix];
+    d.painting=true;
+    const {x,y}=getPos(e,canvas);
+    d.px=x; d.py=y;
+    d.strokes.push({type:'start',x,y,brush:d.brush,color:d.color,size:d.size,erasing:d.erasing});
+  };
+
+  const move = (e) => {
+    e.preventDefault();
+    const d=S.draw[prefix]; if(!d.painting)return;
+    const {x,y}=getPos(e,canvas);
+    const ctx=canvas.getContext('2d');
+    const br = d.erasing ? BRUSHES.eraser : BRUSHES[d.brush];
+    br.draw(ctx,x,y,d.px,d.py,d.size,d.color);
+    // Broadcast stroke
+    if(S.drawChannel&&S.online){
+      S.drawChannel.send({type:'broadcast',event:'stroke',payload:{
+        prefix,x,y,px:d.px,py:d.py,brush:d.brush,color:d.color,size:d.size,erasing:d.erasing
+      }});
+    }
+    d.strokes[d.strokes.length-1].points=d.strokes[d.strokes.length-1].points||[];
+    d.strokes[d.strokes.length-1].points.push({x,y,px:d.px,py:d.py});
+    d.px=x; d.py=y;
+  };
+
+  const end = (e) => { e.preventDefault(); if(S.draw[prefix])S.draw[prefix].painting=false; };
+
+  canvas.addEventListener('mousedown',start);
+  canvas.addEventListener('mousemove',move);
+  canvas.addEventListener('mouseup',end);
+  canvas.addEventListener('touchstart',start,{passive:false});
+  canvas.addEventListener('touchmove',move,{passive:false});
+  canvas.addEventListener('touchend',end,{passive:false});
+
+  // Size slider
+  const sizeEl=document.getElementById(prefix+'-size');
+  if(sizeEl) sizeEl.addEventListener('input',e=>{ S.draw[prefix].size=parseInt(e.target.value); });
+}
+
+function buildBrushRow(prefix) {
+  const row=document.getElementById(prefix+'-brush-row'); if(!row)return;
+  const d=S.draw[prefix]||{brush:'pen'};
+  row.innerHTML=Object.entries(BRUSHES).filter(([k])=>k!=='eraser').map(([k,b])=>`
+    <button class="brush-btn ${d.brush===k&&!d.erasing?'active':''}" onclick="setBrush('${prefix}','${k}')" title="${b.name}">
+      ${b.icon}
+    </button>`).join('');
+}
+
+function buildColorRow(prefix) {
+  const row=document.getElementById(prefix+'-color-row'); if(!row)return;
+  const d=S.draw[prefix]||{color:COLORS[0]};
+  row.innerHTML=COLORS.map(c=>`
+    <div class="color-dot ${d.color===c?'active':''}"
+      style="background:${c};${c==='#ffffff'?'border:2px solid var(--border)':''}"
+      onclick="setColor('${prefix}','${c}',this)"></div>`).join('');
+}
+
+function setBrush(prefix,brush) {
+  const d=S.draw[prefix]; if(!d)return;
+  d.brush=brush; d.erasing=false;
+  document.getElementById(prefix+'-eraser-btn')?.classList.remove('active');
+  buildBrushRow(prefix);
+}
+
+function setColor(prefix,color,el) {
+  const d=S.draw[prefix]; if(!d)return;
+  d.color=color;
+  document.querySelectorAll(`#${prefix}-color-row .color-dot`).forEach(dot=>dot.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function toggleEraser(prefix) {
+  const d=S.draw[prefix]; if(!d)return;
+  d.erasing=!d.erasing;
+  document.getElementById(prefix+'-eraser-btn')?.classList.toggle('active',d.erasing);
+  buildBrushRow(prefix);
+}
+
+function undoStroke(prefix) {
+  const d=S.draw[prefix]; if(!d||!d.strokes.length)return;
+  d.strokes.pop();
+  redrawCanvas(prefix);
+  if(S.drawChannel&&S.online) S.drawChannel.send({type:'broadcast',event:'undo',payload:{prefix}});
+}
+
+function clearCanvas(prefix) {
+  if(!confirm('Clear the drawing?'))return;
+  const canvas=document.getElementById(prefix+'-canvas'); if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  ctx.globalCompositeOperation='source-over';
+  ctx.fillStyle=S.draw[prefix]?.bgColor||'#fff';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  if(S.draw[prefix])S.draw[prefix].strokes=[];
+  if(S.drawChannel&&S.online) S.drawChannel.send({type:'broadcast',event:'clear',payload:{prefix}});
+}
+
+function redrawCanvas(prefix) {
+  const canvas=document.getElementById(prefix+'-canvas'); if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  ctx.globalCompositeOperation='source-over';
+  ctx.fillStyle=S.draw[prefix]?.bgColor||'#fff';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  const d=S.draw[prefix]; if(!d)return;
+  for(const stroke of d.strokes) {
+    if(!stroke.points)continue;
+    let first=true;
+    for(const pt of stroke.points) {
+      const br=stroke.erasing?BRUSHES.eraser:BRUSHES[stroke.brush]||BRUSHES.pen;
+      if(first){first=false;continue;}
+      br.draw(ctx,pt.x,pt.y,pt.px,pt.py,stroke.size,stroke.color);
+    }
+  }
+}
+
+function onRemoteStroke(payload) {
+  const {prefix,x,y,px,py,brush,color,size,erasing}=payload;
+  const canvas=document.getElementById(prefix+'-canvas'); if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  const br=erasing?BRUSHES.eraser:BRUSHES[brush]||BRUSHES.pen;
+  br.draw(ctx,x,y,px,py,size,color);
+}
+function onRemoteClear(payload) {
+  const {prefix}=payload;
+  const canvas=document.getElementById(prefix+'-canvas'); if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle=S.draw[prefix]?.bgColor||'#fff';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  if(S.draw[prefix])S.draw[prefix].strokes=[];
+}
+function onRemoteUndo(payload){redrawCanvas(payload.prefix);}
+
+// ═══════════════════════════════════════════════════════════
+// BIBLE PICTIONARY
+// ═══════════════════════════════════════════════════════════
+function initPictionary() {
+  initCanvas('pict','pict-canvas-wrapper');
+  nextPictionaryRound();
+}
+function nextPictionaryRound() {
+  const pnames=Object.keys(S.players);
+  S.pictDrawer=pnames[S.giverIdx%pnames.length];
+  S.pictWord=S.deck[S.cardIdx%S.deck.length];
+  S.pictGuessed=false;
+  const isDrawer=S.pictDrawer===S.playerName;
+  document.getElementById('pict-word').textContent=isDrawer?S.pictWord:'?????';
+  document.getElementById('pict-toolbar').style.display=isDrawer?'block':'none';
+  document.getElementById('pict-guess-panel').style.display=isDrawer?'none':'block';
+  document.getElementById('pict-correct-panel').style.display='none';
+  document.getElementById('pict-score-bar').style.display='flex';
+  const skipBtn = document.getElementById('pict-drawer-skip');
+  if (skipBtn) skipBtn.style.display = isDrawer ? 'block' : 'none';
+  updatePictScoreBar();
+  clearCanvas('pict');
+  const secs={easy:90,medium:75,hard:60}[S.diff];
+  startTimer('pict-timer-mini',secs,pictTimeUp);
+  pushState({pictWord:S.pictWord,pictDrawer:S.pictDrawer,cardIdx:S.cardIdx,giverIdx:S.giverIdx});
+}
+function pictGuess(){
+  const guess=document.getElementById('pict-guess-input').value.trim();
+  if(!guess)return;
+  if(guess.toLowerCase()===S.pictWord?.toLowerCase()){
+    S.scores[S.playerName]=(S.scores[S.playerName]||0)+2;
+    S.scores[S.pictDrawer]=(S.scores[S.pictDrawer]||0)+1;
+    showToast(`${S.playerName} guessed it! 🎉`,'green');
+    pictRoundWon();
+  } else { showToast('Not quite!','red'); }
+  document.getElementById('pict-guess-input').value='';
+}
+function pictRoundWon(){
+  document.getElementById('pict-correct-text').textContent=`✓ It was "${S.pictWord}"!`;
+  document.getElementById('pict-correct-panel').style.display='block';
+  document.getElementById('pict-guess-panel').style.display='none';
+  clearTimer();
+  pushState({scores:S.scores});
+}
+function pictNextRound(){S.cardIdx++;S.giverIdx++;if(S.cardIdx>=S.deck.length){showGameOver();return;}nextPictionaryRound();}
+function pictSkip(){
+  clearTimer();
+  showToast('Word skipped','gold');
+  S.cardIdx++;S.giverIdx++;
+  if(S.cardIdx>=S.deck.length){showGameOver();return;}
+  pushState({cardIdx:S.cardIdx,giverIdx:S.giverIdx});
+  nextPictionaryRound();
+}
+function pictTimeUp(){showToast(`Time! It was "${S.pictWord}"!`,'red');pictRoundWon();}
+function updatePictScoreBar(){
+  document.getElementById('pict-scores').innerHTML=Object.entries(S.scores).sort((a,b)=>b[1]-a[1]).map(([n,p])=>`
+    <div style="display:flex;flex-direction:column;align-items:center;min-width:50px;font-size:12px">
+      <span style="font-weight:700;color:var(--gold)">${p}</span><span style="color:var(--ink3)">${n}</span>
+    </div>`).join('');
+}
+function updatePictView(gs){if(gs.pictWord)S.pictWord=gs.pictWord;if(gs.pictDrawer)S.pictDrawer=gs.pictDrawer;const isDrawer=S.pictDrawer===S.playerName;document.getElementById('pict-word').textContent=isDrawer?S.pictWord:'?????';document.getElementById('pict-toolbar').style.display=isDrawer?'block':'none';document.getElementById('pict-guess-panel').style.display=isDrawer?'none':'block';}
+
+// ═══════════════════════════════════════════════════════════
+// BIBLE TELESTRATIONS
+// ═══════════════════════════════════════════════════════════
+function initTelestrations() {
+  initCanvas('tele','tele-canvas-wrapper');
+  S.telePhase=0;
+  const pnames=Object.keys(S.players);
+  // Each player gets a prompt for phase 0 (draw)
+  S.teleBooks={};
+  pnames.forEach((p,i)=>{
+    S.teleBooks[p]=[{type:'prompt',content:S.deck[i%S.deck.length],author:'system'}];
+  });
+  renderTelePhase();
+  pushState({telePhase:0,teleBooks:S.teleBooks});
+}
+
+function renderTelePhase() {
+  const pnames=Object.keys(S.players); const n=pnames.length;
+  const totalPhases=n*2; // draw, guess, draw, guess...
+  document.getElementById('tele-phase-num').textContent=S.telePhase+1;
+  // Phase bar
+  const bar=document.getElementById('tele-phase-bar');
+  bar.innerHTML=Array.from({length:totalPhases},(_,i)=>`
+    <div class="tele-phase-dot ${i<S.telePhase?'done':i===S.telePhase?'active':''}"></div>`).join('');
+
+  // Whose book do I work on?
+  const bookOwner=pnames[(pnames.indexOf(S.playerName)+S.telePhase)%n];
+  const book=S.teleBooks[bookOwner]||[];
+  const lastEntry=book[book.length-1];
+
+  const isDrawPhase=S.telePhase%2===0;
+  const isGuessPhase=!isDrawPhase;
+
+  // Set prompt display
+  if (isDrawPhase) {
+    const prompt=lastEntry?.content||'Draw something Bible!';
+    document.getElementById('tele-prompt-display').textContent=`Draw: ${prompt}`;
+    // Show canvas, hide guess/wait
+    document.getElementById('tele-canvas-wrapper').style.display='block';
+    document.getElementById('tele-guess-panel').style.display='none';
+    document.getElementById('tele-wait-panel').style.display='none';
+    clearCanvas('tele');
+    const secs={easy:90,medium:60,hard:45}[S.diff];
+    startTimer('tele-timer-mini',secs,teleTimeUp);
+  } else {
+    // Show the drawing from previous phase, let player guess
+    document.getElementById('tele-canvas-wrapper').style.display='block';
+    document.getElementById('tele-guess-panel').style.display='block';
+    document.getElementById('tele-wait-panel').style.display='none';
+    document.getElementById('tele-prompt-display').textContent='What do you see?';
+    clearTimer();
+    // Load the drawing onto canvas
+    if(lastEntry?.type==='drawing'&&lastEntry.dataUrl){
+      const canvas=document.getElementById('tele-canvas');
+      const ctx=canvas.getContext('2d');
+      const img=new Image(); img.onload=()=>ctx.drawImage(img,0,0,canvas.width,canvas.height); img.src=lastEntry.dataUrl;
+    }
+  }
+}
+
+function teleTimeUp(){
+  // Auto submit drawing
+  const canvas=document.getElementById('tele-canvas');
+  teleSubmitDrawing(canvas.toDataURL('image/png',0.5));
+}
+
+function teleSubmitDrawing(dataUrl){
+  const pnames=Object.keys(S.players);
+  const bookOwner=pnames[(pnames.indexOf(S.playerName)+S.telePhase)%pnames.length];
+  if(!S.teleBooks[bookOwner])S.teleBooks[bookOwner]=[];
+  S.teleBooks[bookOwner].push({type:'drawing',content:'[drawing]',dataUrl,author:S.playerName});
+  S.teleSubmissions[S.playerName]=true;
+  checkTelePhaseComplete();
+}
+
+function teleSubmitGuess(){
+  const guess=document.getElementById('tele-guess-input').value.trim();
+  if(!guess){showToast('Enter your guess!','red');return;}
+  const pnames=Object.keys(S.players);
+  const bookOwner=pnames[(pnames.indexOf(S.playerName)+S.telePhase)%pnames.length];
+  if(!S.teleBooks[bookOwner])S.teleBooks[bookOwner]=[];
+  S.teleBooks[bookOwner].push({type:'guess',content:guess,author:S.playerName});
+  S.teleSubmissions[S.playerName]=true;
+  document.getElementById('tele-guess-input').value='';
+  showToast('Guess submitted! ✦','green');
+  document.getElementById('tele-wait-panel').style.display='block';
+  document.getElementById('tele-guess-panel').style.display='none';
+  checkTelePhaseComplete();
+}
+
+function checkTelePhaseComplete() {
+  const pnames=Object.keys(S.players);
+  const allDone=pnames.every(p=>S.teleSubmissions[p]);
+  const isDrawPhase=S.telePhase%2===0;
+  
+  if(isDrawPhase){
+    // Submit drawing if done
+    const canvas=document.getElementById('tele-canvas');
+    const dataUrl=canvas.toDataURL('image/png',0.5);
+    teleSubmitDrawing(dataUrl);
+  }
+
+  if(allDone||Object.keys(S.players).length===1){
+    S.telePhase++;
+    S.teleSubmissions={};
+    const totalPhases=pnames.length*2;
+    if(S.telePhase>=totalPhases){showTeleResults();return;}
+    pushState({telePhase:S.telePhase,teleBooks:S.teleBooks,teleSubmissions:{}});
+    renderTelePhase();
+  } else {
+    pushState({teleSubmissions:S.teleSubmissions,teleBooks:S.teleBooks});
+    document.getElementById('tele-wait-panel').style.display='block';
+    document.getElementById('tele-wait-text').textContent=`Waiting for ${pnames.filter(p=>!S.teleSubmissions[p]).join(', ')}...`;
+  }
+}
+
+function updateTeleView(gs){
+  if(gs.telePhase!==undefined&&gs.telePhase!==S.telePhase){S.telePhase=gs.telePhase;S.teleBooks=gs.teleBooks||S.teleBooks;S.teleSubmissions={};renderTelePhase();}
+  else if(gs.teleSubmissions){S.teleSubmissions=gs.teleSubmissions;const pnames=Object.keys(S.players);document.getElementById('tele-wait-text').textContent=`Waiting for ${pnames.filter(p=>!gs.teleSubmissions[p]).join(', ')}...`;}
+}
+
+function showTeleResults(){
+  clearTimer();
+  // Show all books
+  showScreen('gameover');
+  const allBooks=Object.entries(S.teleBooks);
+  document.getElementById('winner-text').textContent='Telestrations complete! See how the stories changed! 😄';
+  document.getElementById('final-scores').innerHTML=allBooks.map(([owner,book])=>`
+    <div style="margin-bottom:20px;padding:16px;background:var(--surface2);border-radius:14px;border:1px solid var(--border)">
+      <div style="font-family:'Playfair Display',serif;font-weight:700;margin-bottom:10px;color:var(--gold)">📖 ${owner}'s Book</div>
+      ${book.map(e=>`
+        <div style="margin-bottom:8px;padding:10px;background:var(--surface);border-radius:10px;border:1px solid var(--border)">
+          <div style="font-size:11px;color:var(--ink3);margin-bottom:4px">${e.author}: ${e.type==='prompt'?'PROMPT':e.type==='drawing'?'DREW':'GUESSED'}</div>
+          ${e.type==='drawing'?`<img src="${e.dataUrl}" style="width:100%;border-radius:6px;max-height:120px;object-fit:contain">`:`<div style="font-size:14px;font-weight:600">"${e.content}"</div>`}
+        </div>`).join('')}
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════════
+// BIBLE FAKE ARTIST
+// ═══════════════════════════════════════════════════════════
+function initFakeArtist(){
+  initCanvas('fake','fake-canvas-wrapper');
+  // Host picks the word and fake artist
+  const pnames=Object.keys(S.players);
+  S.fakeWord=S.deck[Math.floor(Math.random()*S.deck.length)];
+  S.fakeArtist=pnames[Math.floor(Math.random()*pnames.length)];
+  S.fakeTurnIdx=0;
+  S.fakeVotes={};
+  const isFake=S.fakeArtist===S.playerName;
+  document.getElementById('fake-word-display').textContent=isFake?'????? (You\'re the Fake!)':S.fakeWord;
+  document.getElementById('fake-result-panel').style.display='none';
+  document.getElementById('fake-vote-panel').style.display='none';
+  pushState({fakeWord:S.fakeWord,fakeArtist:S.fakeArtist,fakeTurnIdx:0,fakeVotes:{}});
+  renderFakeTurn();
+}
+
+function renderFakeTurn(){
+  const pnames=Object.keys(S.players);
+  const currentPlayer=pnames[S.fakeTurnIdx%pnames.length];
+  document.getElementById('fake-turn-num').textContent=Math.floor(S.fakeTurnIdx/pnames.length)+1;
+  const isMyTurn=currentPlayer===S.playerName;
+  document.getElementById('fake-your-turn-panel').style.display=isMyTurn?'block':'none';
+  document.getElementById('fake-wait-panel').style.display=isMyTurn?'none':'block';
+  if(!isMyTurn) document.getElementById('fake-wait-name').textContent=currentPlayer;
+  // After 2 full rounds, vote
+  if(S.fakeTurnIdx>=pnames.length*2){ startFakeVote(); return; }
+}
+
+function fakeDoneTurn(){
+  S.fakeTurnIdx++;
+  pushState({fakeTurnIdx:S.fakeTurnIdx});
+  renderFakeTurn();
+}
+
+function startFakeVote(){
+  document.getElementById('fake-your-turn-panel').style.display='none';
+  document.getElementById('fake-wait-panel').style.display='none';
+  document.getElementById('fake-vote-panel').style.display='block';
+  const pnames=Object.keys(S.players);
+  document.getElementById('fake-vote-list').innerHTML=pnames.map(p=>`
+    <div class="fake-vote-card ${S.fakeVotes[S.playerName]===p?'voted':''}" onclick="castFakeVote('${p}',this)">
+      <span style="font-weight:600">${p}</span>
+      <span style="font-size:12px;color:var(--ink3)">${Object.values(S.fakeVotes).filter(v=>v===p).length} vote${Object.values(S.fakeVotes).filter(v=>v===p).length!==1?'s':''}</span>
+    </div>`).join('');
+  // Check if all voted
+  if(pnames.every(p=>S.fakeVotes[p])) revealFakeResult();
+}
+
+async function castFakeVote(target,el){
+  S.fakeVotes[S.playerName]=target;
+  document.querySelectorAll('.fake-vote-card').forEach(c=>c.classList.remove('voted'));
+  el.classList.add('voted');
+  await pushState({fakeVotes:S.fakeVotes});
+  const pnames=Object.keys(S.players);
+  if(pnames.every(p=>S.fakeVotes[p])) revealFakeResult();
+}
+
+function revealFakeResult(){
+  document.getElementById('fake-vote-panel').style.display='none';
+  document.getElementById('fake-result-panel').style.display='block';
+  document.getElementById('fake-reveal-word').textContent=S.fakeWord;
+  // Count votes
+  const votes=Object.values(S.fakeVotes);
+  const voteCounts={};
+  votes.forEach(v=>{voteCounts[v]=(voteCounts[v]||0)+1;});
+  const mostVoted=Object.entries(voteCounts).sort((a,b)=>b[1]-a[1])[0]?.[0];
+  const caughtFake=mostVoted===S.fakeArtist;
+  if(caughtFake){
+    document.getElementById('fake-result-text').textContent=`Fake Artist caught! 🕵️ (${S.fakeArtist})`;
+    // Real artists get points
+    Object.keys(S.players).forEach(p=>{if(p!==S.fakeArtist)S.scores[p]=(S.scores[p]||0)+1;});
+  } else {
+    document.getElementById('fake-result-text').textContent=`Fake Artist escaped! 🎭 (was ${S.fakeArtist})`;
+    S.scores[S.fakeArtist]=(S.scores[S.fakeArtist]||0)+2;
+  }
+  pushState({scores:S.scores});
+  showToast(caughtFake?'Fake caught! 🕵️':'Fake escaped! 🎭', caughtFake?'green':'red');
+}
+
+function fakeNextRound(){S.cardIdx++;if(S.cardIdx>=S.deck.length){showGameOver();return;}initFakeArtist();}
+
+function updateFakeView(gs){
+  if(gs.fakeWord)S.fakeWord=gs.fakeWord;
+  if(gs.fakeArtist)S.fakeArtist=gs.fakeArtist;
+  if(gs.fakeTurnIdx!==undefined)S.fakeTurnIdx=gs.fakeTurnIdx;
+  if(gs.fakeVotes)S.fakeVotes=gs.fakeVotes;
+  const isFake=S.fakeArtist===S.playerName;
+  const el=document.getElementById('fake-word-display');
+  if(el)el.textContent=isFake?'????? (You\'re the Fake!)':S.fakeWord;
+  renderFakeTurn();
+  if(gs.fakeTurnIdx>=Object.keys(S.players).length*2)startFakeVote();
+}
+
+// ── INIT ────────────────────────────────────────────────────
+initTheme();
+autoConnect();
+selectGame('taboo');
+selectDiff('easy');
+
+// ═══════════════════════════════════════════════════════════
+// CARD FLIP FIX — inline, no scrolling
+// ═══════════════════════════════════════════════════════════
+function doFlip(id) {
+  const card = document.getElementById(id);
+  if (!card) return;
+  const wasFlipped = card.classList.contains('flipped');
+  card.classList.toggle('flipped');
+  const hintMap = { 'taboo-flip':'taboo-tap-hint', 'trivia-flip':'trivia-tap-hint' };
+  const hintId = hintMap[id];
+  if (hintId) {
+    const h = document.getElementById(hintId);
+    if (h) h.style.display = card.classList.contains('flipped') ? 'none' : '';
+  }
+}
+function flipTabooCard() { doFlip('taboo-flip'); }
+function flipGreenCard() { doFlip('apples-green-flip'); }
+function flipTriviaCard() { doFlip('trivia-flip'); }
+
+function autoFlipForGiver(cardId) {
+  const card = document.getElementById(cardId);
+  if (!card) return;
+  card.classList.add('flipped');
+  const hintMap = { 'taboo-flip':'taboo-tap-hint', 'trivia-flip':'trivia-tap-hint' };
+  const hintId = hintMap[cardId];
+  if (hintId) { const h = document.getElementById(hintId); if (h) h.style.display = 'none'; }
+}
+
+// ═══════════════════════════════════════════════════════════
+// TIMER SETTINGS
+// ═══════════════════════════════════════════════════════════
+S.customTimers = {
+  taboo:        { easy:75,  medium:60, hard:45  },
+  trivia:       { easy:45,  medium:30, hard:20  },
+  gestures:     { easy:120, medium:90, hard:60  },
+  pictionary:   { easy:90,  medium:75, hard:60  },
+  telestrations:{ easy:90,  medium:60, hard:45  },
+  fakeartist:   { easy:60,  medium:45, hard:30  }
+};
+
+function loadSavedTimers() {
+  const saved = localStorage.getItem('bg_timers');
+  if (saved) { try { Object.assign(S.customTimers, JSON.parse(saved)); } catch(e){} }
+}
+loadSavedTimers();
+
+function getTimer(game, diff) {
+  return S.customTimers?.[game]?.[diff] || {easy:60,medium:45,hard:30}[diff];
+}
+
+function openTimerModal() {
+  const games = [
+    {key:'taboo',label:'🚫 Taboo'},
+    {key:'trivia',label:'❓ Trivia'},
+    {key:'gestures',label:'🤸 Gestures'},
+    {key:'pictionary',label:'🖼 Pictionary'},
+    {key:'telestrations',label:'✏️ Telestrations'},
+    {key:'fakeartist',label:'🎨 Fake Artist'},
+  ];
+  document.getElementById('timer-settings-rows').innerHTML = games.map(g => `
+    <div style="margin-bottom:14px">
+      <div style="font-weight:700;font-size:13px;margin-bottom:8px;color:var(--gold)">${g.label}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+        ${['easy','medium','hard'].map(d=>`
+          <div>
+            <div style="font-size:10px;color:var(--ink3);margin-bottom:4px;text-transform:uppercase;letter-spacing:1px">${d}</div>
+            <div style="display:flex;align-items:center;gap:4px">
+              <input type="number" min="10" max="600" step="5" id="t-${g.key}-${d}" value="${S.customTimers[g.key][d]}"
+                style="width:60px;padding:7px 8px;border:1.5px solid var(--border);border-radius:8px;
+                background:var(--surface);color:var(--ink);font-size:14px;font-weight:700;font-family:inherit;text-align:center">
+              <span style="font-size:10px;color:var(--ink3)">s</span>
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>
+    <div style="height:1px;background:var(--border);margin-bottom:12px"></div>
+  `).join('');
+  document.getElementById('timerModal').classList.add('open');
+}
+function closeTimerModal() { document.getElementById('timerModal').classList.remove('open'); }
+function saveTimerSettings() {
+  ['taboo','trivia','gestures','pictionary','telestrations','fakeartist'].forEach(g=>{
+    ['easy','medium','hard'].forEach(d=>{
+      const el=document.getElementById('t-'+g+'-'+d);
+      if(el){const v=parseInt(el.value);if(!isNaN(v)&&v>=10)S.customTimers[g][d]=v;}
+    });
+  });
+  localStorage.setItem('bg_timers', JSON.stringify(S.customTimers));
+  closeTimerModal();
+  showToast('Timers saved! ⏱','green');
+}
+
+// ═══════════════════════════════════════════════════════════
+// DETAILED SCORE SYSTEM WITH HISTORY
+// ═══════════════════════════════════════════════════════════
+S.scoreHistory = [];
+S.roundNum = 1;
+
+function awardPoints(player, points, reason) {
+  if (points === 0) return;
+  S.scores[player] = Math.max(0, (S.scores[player]||0) + points);
+  S.scoreHistory.push({ round:S.roundNum, game:S.game, player, points, reason, time:new Date().toLocaleTimeString() });
+}
+
+// Rich renderScores with progress bars and last event
+function renderScores(id) {
+  const el = document.getElementById(id); if(!el) return;
+  const sorted = Object.entries(S.scores).sort((a,b)=>b[1]-a[1]);
+  const maxPts = Math.max(1, sorted[0]?.[1]||1);
+  el.innerHTML = sorted.map(([n,p],i)=>{
+    const pct = Math.round((p/maxPts)*100);
+    const last = [...S.scoreHistory].reverse().find(h=>h.player===n);
+    const barColor = i===0?'var(--gold)':i===1?'#aaa':'var(--border-strong)';
+    return `
+    <div class="score-row" style="${i===0?'border-color:var(--gold);background:var(--gold-dim)':''}">
+      <div style="flex:1;min-width:0;margin-right:12px">
+        <div style="display:flex;align-items:center;gap:5px;margin-bottom:4px">
+          <span style="font-weight:700;font-size:14px">${['👑','🥈','🥉'][i]||'  '} ${n}</span>
+          ${last?`<span style="font-size:10px;color:var(--ink3);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">· ${last.reason}</span>`:''}
+        </div>
+        <div style="height:3px;background:var(--border);border-radius:2px;overflow:hidden">
+          <div style="height:100%;width:${pct}%;background:${barColor};border-radius:2px;transition:width 0.5s"></div>
+        </div>
+      </div>
+      <span class="score-pts">${p}</span>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════
+// SCORE EDIT MODAL
+// ═══════════════════════════════════════════════════════════
+function openScoreEdit() {
+  if (!S.isHost) { showToast('Only the host can edit scores','red'); return; }
+  document.getElementById('score-edit-rows').innerHTML = Object.entries(S.scores).map(([name,pts])=>`
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;padding:10px 12px;
+      background:var(--surface2);border-radius:12px;border:1px solid var(--border)">
+      <div style="flex:1;font-weight:600;font-size:14px">${name}</div>
+      <button onclick="nudgeScore('${name}',-5)" style="width:30px;height:30px;border:1.5px solid var(--border);border-radius:7px;background:var(--surface);cursor:pointer;color:var(--rust);font-size:12px;font-weight:700;font-family:inherit">−5</button>
+      <button onclick="nudgeScore('${name}',-1)" style="width:30px;height:30px;border:1.5px solid var(--border);border-radius:7px;background:var(--surface);cursor:pointer;color:var(--rust);font-size:16px;font-weight:700;font-family:inherit">−</button>
+      <input type="number" id="se-${name.replace(/\s/g,'_')}" value="${pts}" min="0"
+        style="width:56px;text-align:center;padding:7px;border:1.5px solid var(--gold);border-radius:8px;
+        background:var(--surface);color:var(--ink);font-size:16px;font-weight:700;font-family:inherit">
+      <button onclick="nudgeScore('${name}',1)" style="width:30px;height:30px;border:1.5px solid var(--border);border-radius:7px;background:var(--surface);cursor:pointer;color:var(--sage);font-size:16px;font-weight:700;font-family:inherit">+</button>
+      <button onclick="nudgeScore('${name}',5)" style="width:30px;height:30px;border:1.5px solid var(--border);border-radius:7px;background:var(--surface);cursor:pointer;color:var(--sage);font-size:12px;font-weight:700;font-family:inherit">+5</button>
+    </div>
+  `).join('');
+  document.getElementById('scoreEditModal').classList.add('open');
+}
+
+function nudgeScore(name, delta) {
+  const id = 'se-'+name.replace(/\s/g,'_');
+  const el = document.getElementById(id);
+  if (el) el.value = Math.max(0, parseInt(el.value||0) + delta);
+}
+
+function saveScoreEdits() {
+  Object.keys(S.scores).forEach(name=>{
+    const id = 'se-'+name.replace(/\s/g,'_');
+    const el = document.getElementById(id);
+    if (el) {
+      const val = parseInt(el.value);
+      if (!isNaN(val) && val >= 0) {
+        const diff = val - (S.scores[name]||0);
+        if (diff !== 0) awardPoints(name, diff, `Host adjusted score (${diff>0?'+':''}${diff})`);
+        S.scores[name] = val;
+      }
+    }
+  });
+  closeScoreEdit();
+  ['taboo','trivia','gestures','apples'].forEach(g=>{
+    const el = document.getElementById(g+'-scores');
+    if (el) renderScores(g+'-scores');
+  });
+  pushState({scores:S.scores});
+  showToast('Scores updated! ✦','green');
+}
+function closeScoreEdit() { document.getElementById('scoreEditModal').classList.remove('open'); }
+
+function openScoreHist() {
+  const el = document.getElementById('score-hist-content'); if(!el) return;
+  if (!S.scoreHistory.length) { el.innerHTML='<div style="text-align:center;color:var(--ink3);padding:20px">No events yet</div>'; }
+  else el.innerHTML = [...S.scoreHistory].reverse().slice(0,40).map(h=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;
+      background:var(--surface2);border-radius:9px;margin-bottom:6px;border:1px solid var(--border)">
+      <div>
+        <span style="font-weight:600;font-size:13px">${h.player}</span>
+        <span style="font-size:11px;color:var(--ink3);margin-left:6px">${h.reason}</span>
+        <div style="font-size:10px;color:var(--ink3)">${h.time} · R${h.round}</div>
+      </div>
+      <span style="font-weight:700;font-size:15px;color:${h.points>=0?'var(--sage)':'var(--rust)'}">
+        ${h.points>=0?'+':''}${h.points}
+      </span>
+    </div>`).join('');
+  document.getElementById('scoreHistModal').classList.add('open');
+}
+function closeScoreHist() { document.getElementById('scoreHistModal').classList.remove('open'); }
+
+// ═══════════════════════════════════════════════════════════
+// PATCHED GAME RENDERS — use getTimer + awardPoints
+// ═══════════════════════════════════════════════════════════
+renderTaboo = function() {
+  const card = S.deck[S.cardIdx % S.deck.length]; if(!card) return;
+  document.getElementById('taboo-word').textContent = card.word;
+  document.getElementById('taboo-prog').textContent = (S.cardIdx+1)+'/'+S.deck.length;
+  document.getElementById('taboo-forbidden').innerHTML = card.taboo.map(w=>`<div class="taboo-word-item">🚫 ${w}</div>`).join('');
+  const fc=document.getElementById('taboo-flip'); if(fc) fc.classList.remove('flipped');
+  const th=document.getElementById('taboo-tap-hint'); if(th) th.style.display='';
+  const pnames=Object.keys(S.players);
+  const giver=pnames[S.giverIdx%pnames.length];
+  const isGiver=giver===S.playerName;
+  document.getElementById('taboo-giver').style.display=isGiver?'block':'none';
+  document.getElementById('taboo-guesser').style.display=isGiver?'none':'block';
+  if(isGiver) setTimeout(()=>autoFlipForGiver('taboo-flip'),80);
+  renderScores('taboo-scores');
+  if(!S.timerInterval) startTimer('taboo-timer', getTimer('taboo',S.diff), nextTabooTurn);
+};
+
+tabooCorrect = function() {
+  const pnames=Object.keys(S.players);
+  const giver=pnames[S.giverIdx%pnames.length];
+  awardPoints(giver, 1, 'Taboo: word guessed correctly');
+  S.cardIdx++; clearTimer();
+  if(S.cardIdx>=S.deck.length){showGameOver();return;}
+  showToast('+1! ✦','green');
+  pushState({cardIdx:S.cardIdx,scores:S.scores});
+  renderTaboo();
+};
+
+tabooTaboo = function() {
+  const pnames=Object.keys(S.players);
+  const giver=pnames[S.giverIdx%pnames.length];
+  awardPoints(giver, -1, 'Taboo: said forbidden word');
+  S.scores[giver]=Math.max(0,S.scores[giver]);
+  showToast('Taboo! −1 😬','red');
+  pushState({scores:S.scores}); renderScores('taboo-scores');
+};
+
+renderTrivia = function() {
+  S.triviaAnswered=false;
+  const card=S.deck[S.cardIdx%S.deck.length]; if(!card) return;
+  document.getElementById('trivia-q').textContent=card.q;
+  document.getElementById('trivia-prog').textContent=(S.cardIdx+1)+'/'+S.deck.length;
+  document.getElementById('trivia-reveal').style.display='none';
+  const fc=document.getElementById('trivia-flip'); if(fc) fc.classList.remove('flipped');
+  const th=document.getElementById('trivia-tap-hint'); if(th) th.style.display='';
+  const all=[...S.deck]; shuffle(all);
+  const wrong=all.filter(c=>c.a!==card.a).slice(0,3).map(c=>c.a);
+  const opts=[card.a,...wrong]; shuffle(opts);
+  S.triviaCorrectIdx=opts.indexOf(card.a);
+  const letters=['A','B','C','D'];
+  document.getElementById('trivia-options').innerHTML=opts.map((o,i)=>`
+    <button onclick="checkTrivia(${i})" id="topt-${i}"
+      style="width:100%;padding:12px 16px;border:1.5px solid var(--border);border-radius:11px;
+      background:var(--surface);text-align:left;font-family:'DM Sans',sans-serif;
+      font-size:14px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:10px;
+      margin-bottom:8px;color:var(--ink);transition:all 0.18s">
+      <span style="width:28px;height:28px;border-radius:7px;background:var(--surface2);
+        display:inline-flex;align-items:center;justify-content:center;font-weight:700;
+        font-size:12px;flex-shrink:0;border:1.5px solid var(--border)">${letters[i]}</span>
+      <span>${o}</span>
+    </button>`).join('');
+  renderScores('trivia-scores');
+  startTimer('trivia-timer', getTimer('trivia',S.diff), ()=>revealTrivia(-1));
+};
+
+revealTrivia = function(sel) {
+  const correct=S.triviaCorrectIdx;
+  const card=S.deck[S.cardIdx%S.deck.length];
+  for(let i=0;i<4;i++){
+    const btn=document.getElementById('topt-'+i); if(!btn) continue;
+    btn.onclick=null;
+    if(i===correct){btn.style.borderColor='var(--sage)';btn.style.background='var(--sage-dim)';btn.style.color='var(--sage)';}
+    else if(i===sel&&sel!==correct){btn.style.borderColor='var(--rust)';btn.style.background='var(--rust-dim)';btn.style.color='var(--rust)';}
+  }
+  if(sel===correct){
+    awardPoints(S.playerName,1,'Trivia: correct answer');
+    showToast('Correct! +1 ✦','green');
+    pushState({scores:S.scores});
+  } else if(sel===-1){
+    showToast("Time's up!",'red');
+  } else {
+    showToast('Wrong 😬','red');
+  }
+  document.getElementById('trivia-answer').textContent=card.a;
+  document.getElementById('trivia-reveal').style.display='block';
+  renderScores('trivia-scores');
+  setTimeout(()=>{
+    S.cardIdx++;
+    if(S.cardIdx>=S.deck.length){showGameOver();return;}
+    pushState({cardIdx:S.cardIdx,scores:S.scores});
+    renderTrivia();
+  },2600);
+};
+
+renderGestures = function() {
+  const card=S.deck[S.cardIdx%S.deck.length]; if(!card) return;
+  const pnames=Object.keys(S.players);
+  const actor=pnames[S.giverIdx%pnames.length];
+  const isActor=actor===S.playerName;
+  document.getElementById('gestures-prog').textContent=(S.cardIdx+1)+'/'+S.deck.length;
+  document.getElementById('gestures-actor').style.display=isActor?'block':'none';
+  document.getElementById('gestures-guesser').style.display=isActor?'none':'block';
+  if(isActor){
+    document.getElementById('gestures-cat').textContent=card.cat||card.category||'';
+    document.getElementById('gestures-word').textContent=card.word;
+    document.getElementById('gestures-hint').textContent='💡 '+(card.hint||'');
+  }
+  renderScores('gestures-scores');
+  if(!S.timerInterval) startTimer('gestures-timer',getTimer('gestures',S.diff),nextGesturesTurn);
+};
+
+gesturesGot = function() {
+  const pnames=Object.keys(S.players);
+  const actor=pnames[S.giverIdx%pnames.length];
+  awardPoints(actor,1,'Gestures: team guessed correctly');
+  S.cardIdx++; clearTimer();
+  if(S.cardIdx>=S.deck.length){showGameOver();return;}
+  showToast(actor+' +1! 🎭','green');
+  pushState({cardIdx:S.cardIdx,scores:S.scores}); renderGestures();
+};
+
+applesPickWinner = function() {
+  const selected=document.querySelector('#apples-submissions .apple-red-card.selected');
+  if(!selected){showToast('Tap a card to pick winner!','gold');return;}
+  const winner=selected.dataset.player;
+  awardPoints(winner,1,'Apples: judge picked your card');
+  showToast(winner+"'s card wins! 🏆",'green');
+  S.cardIdx++; S.round++; S.judgeIdx++; S.applesSubmissions={};
+  if(S.cardIdx>=(S.applesData?.green||FALLBACK.apples[S.diff].green).length){showGameOver();return;}
+  pushState({cardIdx:S.cardIdx,judgeIdx:S.judgeIdx,scores:S.scores,applesSubmissions:{}});
+  setTimeout(()=>renderApples(),1500);
+};
+
+pictGuess = function() {
+  const guess=document.getElementById('pict-guess-input').value.trim();
+  if(!guess) return;
+  if(guess.toLowerCase()===S.pictWord?.toLowerCase()){
+    awardPoints(S.playerName,2,'Pictionary: guessed the word');
+    awardPoints(S.pictDrawer,1,'Pictionary: your drawing was guessed');
+    showToast(S.playerName+' guessed it! 🎉','green');
+    pictRoundWon();
+  } else { showToast('Not quite!','red'); }
+  document.getElementById('pict-guess-input').value='';
+};
+
+// Show lobby host controls
+const _sl = showLobby;
+showLobby = function() {
+  _sl();
+  const hc=document.getElementById('host-controls');
+  if(hc) hc.style.display=S.isHost?'block':'none';
+};
+
+// Game over: bump round counter + show history button
+const _sgo = showGameOver;
+showGameOver = function() {
+  S.roundNum++;
+  _sgo();
+  // Add score history button to game over screen
+  const fc = document.getElementById('final-scores');
+  if (fc) {
+    const btn = document.createElement('button');
+    btn.className='btn btn-ghost';
+    btn.style.marginBottom='12px';
+    btn.textContent='📊 View Score History';
+    btn.onclick = openScoreHist;
+    fc.parentNode.insertBefore(btn, fc);
+  }
+};
+
+</script>
+</body>
+</html>
